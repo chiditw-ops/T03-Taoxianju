@@ -243,6 +243,11 @@ def _guest(db, path, body, user, now):
         code = member["code"]
         if path == "subscribe":
             subscribed = _flag(body, "subscribed")
+            # 退订立即生效。旧页面不得凭过期的授权状态恢复订阅。
+            if subscribed and "previous_consent" in body:
+                latest = db.execute("SELECT max(id) FROM tx_consent WHERE code=?", (code,)).fetchone()[0]
+                if body["previous_consent"] != latest:
+                    raise ValueError("订阅状态已变化，请先刷新熟客卡。")
             _set_notifications(db,member,now,subscribed)
         else:
             birthday = _day(body.get("birthday", ""))
@@ -279,6 +284,12 @@ def _guest(db, path, body, user, now):
                 **_history(db, member["code"]))
 
 
+def _percent(part, whole):
+    if not whole:
+        return None
+    return float((Decimal(100 * part) / whole).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
 def _board(db, body, now):
     days = body.get("days", 30)
     if type(days) is not int or days not in (7, 30, 90):
@@ -287,15 +298,19 @@ def _board(db, body, now):
     if scope != "live":
         raise ValueError("未知数据范围")
     first = str(now.date()-timedelta(days=days-1))
+    previous_first = str(now.date()-timedelta(days=days*2-1))
+    previous_last = str(now.date()-timedelta(days=days))
     today = str(now.date())
     rows = db.execute("""SELECT m.*, COALESCE(SUM(t.earned-t.spent),0) AS points,
           COUNT(t.id) AS visits, COUNT(CASE WHEN t.at>=? THEN 1 END) AS purchases,
+          COUNT(DISTINCT CASE WHEN t.at>=? THEN substr(t.at,1,10) END) AS visit_days,
+          MAX(CASE WHEN t.at>=? AND t.at<? THEN 1 ELSE 0 END) AS prior,
           COALESCE(SUM(CASE WHEN t.at>=? THEN t.paid END),0) AS revenue,
           MAX(t.at) AS last, MAX(CASE WHEN t.coupon>0 AND COALESCE(t.coupon_year,substr(t.at,1,4))=? THEN 1 ELSE 0 END) AS used
           FROM tx_members m LEFT JOIN tx_receipts t ON t.code=m.code AND t.voided IS NULL AND t.at<=?
           WHERE m.demo=0 GROUP BY m.code
           ORDER BY m.joined DESC,m.rowid DESC""",
-          (first,first,today[:4],_stamp(now)))
+          (first,first,previous_first,first,first,today[:4],_stamp(now)))
     consents={r["code"]:r for r in db.execute("""SELECT code,at,id FROM tx_consent
                 WHERE id IN (SELECT MAX(id) FROM tx_consent GROUP BY code)""")}
     delivered={r[0] for r in db.execute("SELECT code FROM tx_inbox WHERE at>=?",(today,))}
@@ -303,9 +318,13 @@ def _board(db, body, now):
     held=member_orders.holds(db,now.year)
     cards=[]
     buyers=repeats=sales=closed=active=0
+    prior=retained=multiple_days=0
     for m in rows:
         buyers += m['purchases']>0
         repeats += m['purchases']>=2
+        multiple_days += m['visit_days']>=2
+        prior += m['prior']
+        retained += m['prior'] and m['purchases']>0
         sales += m['revenue']
         if m['closed_at']:
             closed+=1
@@ -316,8 +335,10 @@ def _board(db, body, now):
                            reserved=held.get(m["code"], (0,False))))
     return dict(cards=cards, days=days, scope=scope, buyers=buyers, repeats=repeats,
                 start=str(now.date() - timedelta(days=days-1)), end=str(now.date()),
-                rate=float((Decimal(100 * repeats) / buyers).quantize(Decimal("0.1"),
-                           rounding=ROUND_HALF_UP)) if buyers else None,
+                rate=_percent(repeats,buyers),
+                return_days=dict(buyers=multiple_days, rate=_percent(multiple_days,buyers)),
+                retention=dict(start=previous_first, end=previous_last, prior=prior,
+                               returned=retained, rate=_percent(retained,prior)),
                 sales=sales, closed=closed, active=active, archived=len(cards)-active,
                 optins=sum(c["subscribed"] for c in cards))
 

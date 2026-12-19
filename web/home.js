@@ -165,7 +165,7 @@ function drawCode(){
  if(tables){window.tableStudio.configure(code);return}
  $('qr-title').textContent=kind==='order'?'扫码点餐':'扫码加入熟客卡';
  $('qr-sub').textContent=kind==='order'?'堂食 · 打包　到店付款':'自愿加入　随时退订';
- $('code').innerHTML=code[kind];$('url').textContent=code.base+'/'+kind+'.html';$('visit').href='/'+kind+'.html';
+ const target=kind==='join'?'/join.html?register=1':'/order.html';$('code').innerHTML=code[kind];$('url').textContent=code.base+target;$('visit').href=target;
  $('help').textContent=code.lan?'请选择手机可以访问的电脑局域网地址。两台设备需连接同一网络。更换网络后请重新打印。':'目前只允许本机访问。请关闭启动窗口，改用 Start-LAN.cmd 开店再打印。';
  $('address').hidden=!code.lan||code.urls.length<2;$('svg').disabled=$('printqr').disabled=!code.lan;
  $('code').classList.toggle('inactive',!code.lan);

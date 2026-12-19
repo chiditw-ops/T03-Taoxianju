@@ -448,6 +448,64 @@ def changes(db,user,book):
     return dict(version=version,today=today().isoformat())
 
 
+def _sold_by_day(rows,prices):
+    """只把可计数的在用菜品计入备料样本，非菜单流水仍保留在收支里。"""
+    sales=defaultdict(lambda:defaultdict(D))
+    for row in rows:
+        if row["kind"]!="sale":
+            continue
+        # 组合订单逐项进入备料，整单金额只算一笔。
+        lines=json.loads(row["order_items"]) if row["order_id"] is not None else [row]
+        for item in lines:
+            name,unit=item["name"],item.get("unit","份")
+            if name not in prices or unit=="笔":
+                continue
+            if name in MENU:
+                expected=UNITS.get(name,"碗")
+                if unit not in (expected,"份"):
+                    continue
+                unit=expected
+            sales[row["day"]][(name,unit)]+=D(item["qty"])
+    return sales
+
+
+def _forecast(sales,day,weather,extra):
+    """按预测日前七个自然日汇总，不读目标日及之后的销售。"""
+    first,end=(day-7*DAY).isoformat(),day.isoformat()
+    selected=[values for datekey,values in sales.items() if first<=datekey<end]
+    total=defaultdict(D)
+    for values in selected:
+        for key,qty in values.items():
+            total[key]+=qty
+    n=len(selected)
+    plan=[]
+    for (item,unit),qty in sorted(total.items(),key=lambda it:-it[1]):
+        expected=qty*WEATHER[weather]*(100+extra)/(10000*n)
+        plan.append(dict(name=item,unit=unit,total=fixed(qty),
+            mean=str((qty/n).quantize(D("0.1"),rounding=ROUND_HALF_UP)),tomorrow=math.ceil(expected)))
+    return plan,n
+
+
+def _review(db,user,book,sales,closed):
+    """用前一天的天气及调整回算。今天尚未结束，不能与全天预估比较。"""
+    ref=stock(db,user,book,(closed-DAY).isoformat())
+    past,n=_forecast(sales,closed,ref["weather"],ref["extra"])
+    sold=sales.get(closed.isoformat(),{})
+    result=dict(day=closed.isoformat(),since=(closed-7*DAY).isoformat(),through=(closed-DAY).isoformat(),
+                weather=ref["weather"],coeff=WEATHER[ref["weather"]],extra=ref["extra"],
+                configured=bool(ref["rev"]),n=n,lines=[])
+    if not past or not sold:
+        return result
+    expected={(p['name'],p['unit']):p['tomorrow'] for p in past}
+    for name,unit in sorted(set(expected)|set(sold)):
+        target=expected.get((name,unit),0)
+        actual=sold.get((name,unit),D(0))
+        result["lines"].append(dict(name=name,unit=unit,estimate=target,
+                                    actual=fixed(actual),gap=fixed(actual-target)))
+    result["lines"].sort(key=lambda r:-abs(D(r['gap'])))
+    return result
+
+
 def report(db,user,book,d,weather=None):
     start=d-DAY*d.weekday()
     end=start+6*DAY
@@ -458,9 +516,10 @@ def report(db,user,book,d,weather=None):
     if not isinstance(weather,str) or weather not in WEATHER:
         raise ValueError("请选明日天气。")
     prices=menu(db)
+    closed=min(d,today()-DAY)
     rows=[dict(r) for r in db.execute("SELECT "+ROW_FIELDS+""" FROM ledger_rows
         WHERE owner=? AND book=? AND deleted=0 AND day BETWEEN ? AND ? ORDER BY day DESC,id DESC""",
-        (user,book,(d-6*DAY).isoformat(),end.isoformat()))]
+        (user,book,(closed-7*DAY).isoformat(),end.isoformat()))]
     daily=[r for r in rows if r["day"]==key]
     week=[r for r in rows if r["day"]>=start.isoformat()]
     def sums(items):
@@ -471,28 +530,9 @@ def report(db,user,book,d,weather=None):
     for i in range(7):
         x=(start+i*DAY).isoformat()
         trend.append(dict(day=x,**sums([r for r in week if r["day"]==x])))
-    days=set()
-    total=defaultdict(D)
-    for r in rows:
-        if r["day"]>key or r["kind"]!="sale" or r["unit"]=="笔":
-            continue
-        days.add(r["day"])
-        # 组合订单逐项进入备料，整单金额只算一笔，不重复计入整单数量。
-        lines=json.loads(r["order_items"]) if r["order_id"] is not None else [r]
-        for item in lines:
-            name,unit=item["name"],item.get("unit","份")
-            if name not in prices:
-                continue
-            if name in MENU:
-                if unit not in (UNITS.get(name,"碗"),"份"):
-                    continue
-                unit=UNITS.get(name,"碗")
-            total[(name,unit)]+=D(item["qty"])
-    plan=[]
-    for (item,unit),qty in sorted(total.items(),key=lambda it:-it[1]):
-        expected=qty*WEATHER[weather]*(100+prefs["extra"])/(10000*len(days))
-        plan.append(dict(name=item,unit=unit,total=fixed(qty),
-            mean=str((qty/len(days)).quantize(D("0.1"),rounding=ROUND_HALF_UP)),tomorrow=math.ceil(expected)))
+    sales=_sold_by_day(rows,prices)
+    plan,n=_forecast(sales,d+DAY,weather,prefs["extra"])
+    review=_review(db,user,book,sales,closed)
     needs=[]
     def add_need(code,name,unit,qty,rule):
         available=prefs["supplies"].get(code,0)
@@ -512,7 +552,7 @@ def report(db,user,book,d,weather=None):
     return dict(day=key,**changes(db,user,book),start=start.isoformat(),end=end.isoformat(),
         pending=legacy.get(0,0),skipped=legacy.get(1,0),
         dayRows=daily,weekRows=week,daily=sums(daily),weekly=sums(week),trend=trend,
-        plan=plan,needs=needs,weather=weather,coeff=WEATHER[weather],n=len(days),prefs=prefs,
+        plan=plan,needs=needs,weather=weather,coeff=WEATHER[weather],n=n,prefs=prefs,review=review,
         since=(d-6*DAY).isoformat(),target=(d+DAY).isoformat(),book=book,trashCount=trashCount,
         prices=prices,units=UNITS,voiceReady=bool(audio_paths()))
 

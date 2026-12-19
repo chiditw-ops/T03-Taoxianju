@@ -263,10 +263,110 @@ function showDish(id){
  $('done').onclick=()=>$('details').close();
  if(!$('details').open)$('details').showModal()
 }
+// Review only. A changed cart, price, order type or voucher invalidates the recording.
+const orderReader=(()=>{
+ const read=$('order-read'),live=$('read-status'),dialog=$('confirm');
+ let running=null;
+ const yuan=cents=>Math.floor(cents/100)+'元'+(Math.floor(cents%100/10)?Math.floor(cents%100/10)+'角':'')+(cents%10?cents%10+'分':'');
+ const snapshot=()=>JSON.stringify([items(),mode,quote(),tableNo]);
+ function text(){
+  const offer=quote(),due=offer?.paid??total();
+  const desk=mode==='堂食'&&tableNo?'，桌号'+tableNo.replace(/\d/g,n=>'零一二三四五六七八九'[n]):'';
+  const parts=['请核对，'+mode+desk+'，共'+count()+'份。'];
+  for(const m of chosen()){
+   const n=cart[m.id];
+   parts.push(m.name+'，'+n+'份，每份'+yuan(m.price)+(n>1?'，小计'+yuan(n*m.price):'')+'。')
+  }
+  if(due!==total())parts.push('原价'+yuan(total())+'。');
+  if(offer?.coupon)parts.push('生日券减五元。');
+  if(offer?.spent)parts.push(offer.spent+'积分抵扣'+yuan(offer.spent*10)+'。');
+  parts.push('应付'+yuan(due)+'。尚未下单，请核对后再点确认下单。');
+  return parts
+ }
+ function label(active,message=''){
+  read.setAttribute('aria-pressed',String(active));
+  read.innerHTML=icon(active?'pause':'sound',19)+(active?'停止朗读':'听订单');
+  live.textContent=message
+ }
+ function stop(message=''){
+  const s=running;
+  running=null;
+  if(s){
+   clearTimeout(s.timer);
+   if(s.utterance){s.utterance.onstart=s.utterance.onerror=s.utterance.onend=null;window.speechSynthesis.cancel()}
+   if(s.audio){s.audio.onplaying=s.audio.onended=s.audio.onerror=null;s.audio.pause();s.audio.removeAttribute('src');s.audio.load()}
+  }
+  label(false,message)
+ }
+ function local(s){
+  const unavailable='暂时无法朗读，请看下方的菜品和下方应付金额，或请店员协助。';
+  try{
+   const synth=window.speechSynthesis;
+   const voice=synth?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang));
+   if(!voice||!window.SpeechSynthesisUtterance)return stop(unavailable);
+   const lines=text();
+   function speak(){
+    if(running!==s)return;
+    if(!lines.length)return stop('已读完。确认无误后，请点「确认下单」。');
+    const u=s.utterance=new SpeechSynthesisUtterance(lines.shift());
+    u.lang=voice.lang;u.voice=voice;u.rate=.9;
+    u.onstart=()=>{if(running===s){clearTimeout(s.timer);live.textContent='正在朗读，仅供核对，尚未下单。'}};
+    u.onend=()=>{clearTimeout(s.timer);speak()};
+    u.onerror=()=>{if(running===s)stop(unavailable)};
+    s.timer=setTimeout(()=>{if(running===s)stop(unavailable)},7000);
+    synth.resume();synth.speak(u)
+   }
+   speak()
+  }catch{stop(unavailable)}
+ }
+ read.onclick=()=>{
+  if(running)return stop('已停止朗读，尚未下单。');
+  if(lock||pending||!count()||tableError||!dialog.open)return;
+  menuVoice.stop();
+  const s=running={key:snapshot()};
+  label(true,'正在准备朗读，尚未下单。');
+  const offer=quote(),due=offer?.paid??total();
+  s.audio=new Audio();s.audio.setAttribute('playsinline','');
+  const current=()=>running===s&&dialog.open&&s.key===snapshot();
+  const fallback=()=>{
+   if(!current()||s.fallback)return;
+   s.fallback=true;clearTimeout(s.timer);
+   s.audio.onerror=s.audio.onended=s.audio.onplaying=null;
+   s.audio.pause();s.audio.removeAttribute('src');s.audio.load();
+   local(s)
+  };
+  api('/api/shop/checkout-voice',{scope,kind:mode,table:mode==='堂食'?tableNo:'',items:items(),due,
+    coupon:!!offer?.coupon,spent:offer?.spent||0}).then(result=>{
+   if(!current())return;
+   if(result.due!==due||!result.voices?.length)return stop('订单内容已更新，请重新核对。');
+   const play=()=>{
+    if(!current()||s.fallback)return;
+    if(!result.voices.length)return stop('已读完。确认无误后，请点「确认下单」。');
+    s.audio.src=result.voices.shift();
+    s.audio.onplaying=()=>{clearTimeout(s.timer);live.textContent='正在朗读，仅供核对，尚未下单。'};
+    s.audio.onended=play;s.audio.onerror=fallback;
+    s.timer=setTimeout(fallback,12500);
+    s.audio.play()?.catch(fallback)
+   };
+   play()
+  }).catch(error=>{if(current())stop(error.message||'朗读暂不可用，请逐项核对。')})
+ };
+ dialog.addEventListener('close',()=>stop());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stop()});
+ window.addEventListener('pagehide',()=>stop());
+ label(false);
+ return {stop,update(){
+  if(running&&running.key!==snapshot())stop('订单内容已更新，请重新核对。');
+  read.disabled=!!(lock||pending||!count()||tableError);
+  const due=quote()?.paid??total();
+  $('check-total').innerHTML=(due!==total()?'<small>原价 '+cash(total())+'　已减 '+cash(total()-due)+'</small>':'')+'<span>应付金额</span><b>'+cash(due)+'</b>'
+ }}
+})();
 function summary(){
  $('lines').innerHTML=chosen().map(m=>'<div class="o-line"><div><b>'+esc(m.name)+'</b><small>'+cash(m.price)+' × '+cart[m.id]+' = '+cash(m.price*cart[m.id])+'</small></div>'+counter(m)+'</div>').join('');
  const due=showOffer();$('send').textContent=pending?'重试并核对回执':!store.open?'已闭店，暂不接单':'确认下单　'+cash(due);
  $('order-total').textContent='共 '+count()+' 份';
+ orderReader.update();
  $('send').disabled=!online||lock||(!pending&&(tableError||!count()||!store.open))
 }
 function change(id,qty){
@@ -451,6 +551,7 @@ async function resolvePending(){
 }
 async function submit(){
  if(lock||pending||tableError||!store.open||!online||!$('confirm').open)return;
+ orderReader.stop();$('order-read').disabled=true;
  lock=true;++stamp;const body={scope,member:quote(),table:mode==='堂食'?tableNo:'',items:items(),token:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),kind:mode,note:$('note').value.trim(),total:total()};
  $('send').disabled=true;$('warn').textContent='';pending=body;save('pending',body);
  try{

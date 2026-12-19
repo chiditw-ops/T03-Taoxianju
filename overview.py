@@ -71,6 +71,9 @@ def summary(db,days,owner):
                 featured=next((i for i in actual if i['featured']),actual[0] if actual else None),
                 active=len(actual),sold=len(dishes)-len(actual),reviews=reviews,members=members,menu=dishes)
 def handle(db,path,body,user):
+    if path=='/api/overview/handover':
+        import handover
+        return handover.inspect(db,body,user)
     if path=='/api/overview/status':return status(db)
     if path=='/api/overview/stats':return summary(db,body.get('days',1),user)
     if path=='/api/overview/open':

@@ -1,0 +1,30 @@
+.sh-tools,.sh-top,.sh-flag,#shift-filters,#shift-dialog summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sh-tools{margin-top:14px;justify-content:space-between;font-size:13px;color:var(--muted)}
+#shift-open{font-weight:650;display:inline-flex;align-items:center;gap:7px;background:var(--tint);color:var(--green);border:1px solid var(--tint-line);padding:9px 16px;border-radius:24px}
+#shift-dialog{width:770px;max-width:96vw;max-height:92dvh;overflow:auto;padding:24px}
+#shift-dialog small{font-size:12px;color:var(--muted);font-weight:400}
+.sh-top{justify-content:space-between;margin-bottom:18px}
+.sh-top h2{flex:1;white-space:nowrap}
+.sh-top input{max-width:100%}
+.sh-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border-radius:14px;padding:16px;gap:14px}
+.sh-grid b{display:block;font-size:clamp(17px,2.2vw,23px);font-weight:650;overflow-wrap:anywhere;letter-spacing:-.02em}
+.sh-flag{background:var(--success-bg);color:var(--success);font-size:15px;border-radius:12px;margin:12px 0;padding:10px 14px}
+.sh-flag i{font-style:normal;margin-left:auto}
+.sh-flag.sh-bad{background:var(--warn-bg);color:var(--red)}
+.sh-note{font-size:14px;overflow-wrap:anywhere}
+#shift-filters{margin-top:18px}
+#shift-filters input{min-width:100px;flex:1}
+#shift-issues[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+#shift-results{padding:8px 0;margin-bottom:10px}
+#shift-results details{border-bottom:1px solid var(--line)}
+#shift-dialog summary{cursor:pointer;flex-wrap:nowrap;list-style:none;padding:11px 2px;font-size:15px}
+#shift-dialog summary::-webkit-details-marker{display:none}
+#shift-dialog details[open] summary svg{transform:rotate(180deg)}
+#shift-dialog summary>span:first-child{min-width:0;flex:1}
+#shift-dialog .sh-money{text-align:right;max-width:48%;overflow-wrap:anywhere;font-weight:650}
+.sh-money small,.sh-dishes{display:block}
+.sh-dishes{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shift-dialog .sh-money .sh-error{color:var(--red);font-weight:600}
+.sh-info{display:grid;gap:4px;font-size:14px;padding:12px 15px;background:var(--soft);border-radius:12px;overflow-wrap:anywhere;margin-bottom:10px}
+#shift-dialog footer{display:flex;gap:14px;flex-wrap:wrap;color:var(--green);font-weight:600;margin-top:10px}
+@media(max-width:600px){#shift-dialog{padding:14px}.sh-grid{grid-template-columns:1fr 1fr}.sh-top h2{order:-2}.sh-top #shift-close{order:-1}.sh-top input{flex:1 0 55%}.sh-tools{gap:4px}.sh-tools span{display:none}.sh-top:after{content:'';width:100%;order:-1}.sh-flag i{font-size:13px}}

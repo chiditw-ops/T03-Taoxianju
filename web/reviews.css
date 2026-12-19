@@ -89,6 +89,31 @@
 .ri-history{border-bottom:1px solid var(--edge);padding:12px 0}
 .r19 table{width:100%;border-collapse:collapse;text-align:center;margin-top:14px}.r19 table th,.r19 table td{padding:9px;border:1px solid var(--edge)}
 .ri-hit{background:var(--tint);color:var(--hi);font-weight:700}
+.r19 #panel:has(.ri-total){width:680px}
+.ri-window{color:var(--low);font-size:13px;line-height:1.6}
+.ri-total{margin:14px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:15px 0;border-radius:14px;background:var(--tint);color:var(--hi);text-align:center;font-size:13px}
+.ri-total div+div{border-left:1px solid var(--tint-line)}
+.ri-total b{display:block;font-size:26px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.ri-total div:nth-child(3) b{color:var(--danger)}
+.ri-tasklist{margin-top:15px}
+.ri-task{padding:12px 0;border-top:1px solid var(--edge)}
+.ri-task strong{font-size:16px}
+.ri-task em{display:inline-block;font-size:12px;font-weight:500;color:var(--warn);background:var(--warn-bg);padding:3px 7px;border-radius:6px;margin-left:8px;font-style:normal}
+.ri-task button{display:inline-flex;align-items:center;font-size:14px;color:var(--hi);font-weight:600;min-height:34px;background:var(--tint);padding:6px 9px;border-radius:8px;gap:5px}
+.ri-task button:hover{background:var(--primary);color:var(--on-primary)}
+.ri-track{display:flex;align-items:center;gap:14px;margin-top:5px;font-variant-numeric:tabular-nums}
+.ri-track i{flex:auto;height:6px;background:var(--well);border-radius:8px;overflow:hidden;justify-content:flex-start}
+.ri-track b{display:block;height:100%;background:var(--primary);border-radius:inherit}
+.r19 .ri-task p{margin-bottom:0;color:var(--ink);line-height:1.6}
+#ri-target{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;border:1px solid var(--tint-line);background:var(--tint);padding:10px 14px;border-radius:12px;line-height:1.6;color:var(--hi)}
+#ri-target span{color:var(--ink);flex:1 1 300px}
+@container reviews (max-width:470px){
+ .ri-buttons .btn{white-space:nowrap;font-size:13px!important;gap:4px;padding-inline:6px!important}
+ .ri-buttons .btn svg{width:15px}
+ .ri-total{font-size:12px}.ri-total b{font-size:23px}
+ .ri-task .ri-between{gap:4px}.ri-task strong{font-size:14px}.ri-task button{font-size:13px;gap:2px}
+}
+@container reviews (max-width:340px){.ri-buttons .btn svg{display:none}.ri-buttons{gap:4px}}
 .ri-score{display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--hi)}.ri-score b{font-size:37px;letter-spacing:-.045em}
 @container reviews (max-width:1050px){
  .ri-stats button{padding:12px 8px;gap:8px}.ri-stats .ri-distribution{min-width:204px;gap:5px}.ri-stats .ri-distribution small{letter-spacing:-.04em}

@@ -206,6 +206,9 @@
 
   function summary(){
     const b=board;
+    const previous=b.retention, unique=b.return_days;
+    const percentage=rate=>rate===null?'—':rate+'%';
+    const bar=rate=>`<div class="mc-meter" aria-hidden="true"><i style="width:${rate||0}%"></i></div>`;
     $('#mc-active').textContent=b.active;$('#mc-archived').textContent=b.archived;
     const metrics=[
       ['users','在用会员',b.active,'已有 '+b.optins+' 人订阅提醒'],
@@ -219,8 +222,21 @@
           <circle cx="40" cy="40" r="33" pathLength="100" stroke="#f7d79d" stroke-linecap="round" stroke-dasharray="${b.rate||0} 100" transform="rotate(-90 40 40)" opacity="${b.rate?1:0}"/></svg>
       </div>
       ${metrics.map(([i,t,n,d])=>`<div class="mc-metric"><span>${ic(i)} ${t}</span><b>${n}</b><small>${d}</small></div>`).join('')}
-    </div>`;
-    $('#mc-formula').textContent='复购率按期间内消费至少两笔的人数除以消费人数计算。实付与复购保留已归档、已注销卡的历史消费，排除撤销记录。在用会员、订阅与生日券按当前状态统计。';
+    </div>
+    <section class="mc-return mc-white" aria-label="复购与留存分析">
+      <div>
+        <h2>跨日复购率 <b>${percentage(unique.rate)}</b></h2>
+        ${bar(unique.rate)}
+        <p>${b.buyers?`${b.buyers} 位消费会员中，${unique.buyers} 位在不同日期消费，同日多单只计一天。`:'本期还没有会员消费，暂无样本。'}</p>
+      </div>
+      <div>
+        <h2>上期顾客留存率 <b>${percentage(previous.rate)}</b></h2>
+        ${bar(previous.rate)}
+        <p>上期（${previous.start.slice(5).replace('-','/')} 至 ${previous.end.slice(5).replace('-','/')}）${previous.prior?`${previous.prior} 位消费会员中，${previous.returned} 位本期再次消费。`:'没有会员消费，暂无样本。'}</p>
+      </div>
+      <p class="mc-calculation">${ic('book',16)} 复购率按本期消费至少两笔的会员数除以本期消费会员数计算，按卡去重，含同日多单。</p>
+    </section>`;
+    $('#mc-formula').textContent='仅计有效消费，按北京时间汇总，排除已撤销记录。已归档、已注销卡的历史实付仍计入消费和复购统计。订阅及生日券按当前状态统计。';
   }
   function list(reset=true){
     if(!board)return;
@@ -433,7 +449,7 @@
     },
     subscribe:()=>{
       const on=!current.card.subscribed;
-      return userUpdate('subscribe',{subscribed:on},on?'已订阅站内提醒':'已退订，不再收到新提醒');
+      return userUpdate('subscribe',{subscribed:on,previous_consent:current.card.consent},on?'已订阅站内提醒':'已退订，不再收到新提醒');
     },
     manage:()=>showGuest('manage'),
     'show-card':()=>showGuest('show'),

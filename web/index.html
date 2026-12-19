@@ -1,11 +1,20 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>陶仙居 · 营业概览</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/home.css"><script defer src="/base.js"></script><script defer src="/qrcode.js"></script><script defer src="/tables.js"></script><script defer src="/home.js"></script><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
-<script src="/appearance.js"></script><link rel="stylesheet" href="/business.css"><script defer src="/business.js"></script></head>
+<script src="/appearance.js"></script><link rel="stylesheet" href="/business.css"><script defer src="/business.js"></script><link rel="stylesheet" href="/handover.css"><script defer src="/handover.js"></script></head>
 <body><div id="shell"></div><main id="office">
 <section id="dash">
  <header class="hm-head"><div><h1>营业概览</h1><p id="date"></p></div><div class="hm-filter" role="group" aria-label="统计周期"><button data-days="1" aria-pressed="true">今日</button><button data-days="7">近 7 天</button><button data-days="30">近 30 天</button></div></header>
  <div id="hm-error" role="alert" hidden></div>
  <div id="metrics"></div>
+ <div class="sh-tools"><span>概览按下单时间统计，交班按完成时间核对。</span><button id="shift-open">交班对账　→</button></div>
+ <dialog id="shift-dialog" aria-labelledby="shift-title">
+  <header class="sh-top"><h2 id="shift-title">交班对账</h2><input type="date" id="shift-day" aria-label="营业日"><button class="btn" id="shift-refresh">刷新</button><button class="btn" id="shift-close">关闭</button></header>
+  <div id="shift-sum" aria-live="polite"></div>
+  <div id="shift-filters" hidden><input id="shift-search" type="search" placeholder="搜索订单号或菜名" aria-label="搜索订单号或菜名"><button class="btn" id="shift-issues" aria-pressed="false">只看异常</button></div>
+  <div id="shift-results"></div>
+  <small>按北京时间完单日核对门店订单和账本，外卖按平台实收。未完单和取消单不计收入。其他销售含手工及语音记账。请另核现金与平台实际到账。</small>
+  <footer><a href="/ledger.html">查看收支账本 →</a><a href="/kitchen.html#history">查历史订单 →</a><a href="/reviews.html">跟进评价 →</a></footer>
+ </dialog>
  <div class="hm-layout">
   <section class="card hm-orders"><div class="hm-title"><h2>出餐进度</h2><a href="/kitchen.html#orders">查看后厨 <span>→</span></a></div>
    <div id="stages"></div><div id="tickets"></div></section>

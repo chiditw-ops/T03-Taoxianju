@@ -27,7 +27,7 @@
    return rows.sort((a,b)=>mode==='recent'?b.updated.localeCompare(a.updated)||(a.rev===1&&b.rev===1&&a.source&&b.source?a.id-b.id:b.id-a.id):mode==='abc'?a.name.localeCompare(b.name,'zh'):mode==='new'?b.id-a.id:a.id-b.id);
  }
  function cardHTML(d){
-   const name=esc(d.name);
+   const name=esc(d.name), risk=!d.deleted&&review(d,menu).problems.length;
    return `<article class="pm-card" data-id="${d.id}" data-kind="${d.kind}">
     <button class="pm-art" data-action="${batch?'check':'view'}" aria-label="${batch?'选择':'预览'}${name}">
      <span class="pm-picture"></span>
@@ -36,7 +36,7 @@
      <span class="pm-tick">${I('check',16)}</span>
     </button>
     <div class="pm-caption"><strong title="${name}">${name}</strong>
-    <div>${desc(d)}<span>${d.deleted?'已删除':d.original?'预置':d.updated.slice(5,10).replace('-','/')}</span></div></div>
+    <div>${desc(d)}<span>${d.deleted?'已删除':d.original?'预置':d.updated.slice(5,10).replace('-','/')}</span></div>${risk?'<small class="pm-alert">价格或供应有变</small>':''}</div>
     ${batch?'':`<div class="pm-card-actions">${d.deleted?`<button class="pm-link" data-action="restore">${I('restore')}恢复</button><button class="pm-danger-link" data-action="purge">彻底删除</button>`:`<button class="pm-link" data-action="edit">${I('edit',16)}编辑</button><div>${label('copy','复制作品','copy')}${label('download','下载作品','download')}${label('trash','删除作品','trash')}</div>`}</div>`}
    </article>`;
  }
@@ -70,9 +70,67 @@
    updateBatch();
    warn()
  }
+// 快照与印刷原稿对应，以分为单位计算，保留原始作品。
+const baseline = {'鱼籽炸酱面':1800,'热干面':600,'牛肉拌面':2200,'鲜肉小馄饨':1200,'卤蛋':200,'豆浆':300,'酸梅汤':500};
+const matches = [[],[0],[0],[0,1,2,3,4,5,6],[0],[0],[0,1],[0,5,6],[1,4,5,3],[0,2,5,6]];
+function review(d, rows){
+  const originals=Object.keys(baseline), idx=d.original?Number(d.source):0, live=d.kind==='menu'&&!idx;
+  const text=[d.title,d.subtitle,d.body,d.postTitle,d.text].join(' ');
+  const names=idx&&matches[idx]?matches[idx].map(k=>originals[k]):live?[]:[...new Set([...originals,...rows.map(r=>r.name)])].filter(n=>n&&text.includes(n));
+  const lookup=new Map(rows.map(r=>[r.name,r])), problems=[], sums=[];
+  const yuan=f=>'¥'+Number((f/100).toFixed(2));
+  for(const name of names){
+    const row=lookup.get(name);
+    if(!row){problems.push(name+'已下架或改名');continue}
+    if(row.sold)problems.push(name+'已售罄');
+    const listed=new Set();
+    if(idx&&matches[idx]){
+      // 前两组图文只讲吃法，没有标价，核对供应即可。
+      if(idx!==4&&idx!==5)listed.add(baseline[name]);
+    }else{
+      if(d.title===name||names.length===1){
+        const price=String(d.price||'').match(/^\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)\s*元?(?:\s*\/\s*[^0-9]+)?\s*$/);
+        if(price)listed.add(Math.round(Number(price[1])*100));
+      }
+      for(const part of text.split(name).slice(1)){
+        const inline=part.match(/^\s*(?:[¥￥]\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*元)/);
+        if(inline)listed.add(Math.round(Number(inline[1]||inline[2])*100));
+      }
+    }
+    for(const price of listed)if(price!==row.price)problems.push(name+' '+yuan(price)+' → '+yuan(row.price));
+  }
+  const pairs={7:[['配豆浆',[0,5]],['配酸梅汤',[0,6]]],8:[['热干面搭配',[1,4,5]],['馄饨搭配',[3,5]]],9:[['两人合计',[0,2,5,6]]]};
+  for(const [label,group] of pairs[idx]||[]){
+    const items=group.map(k=>lookup.get(originals[k]));
+    if(items.every(r=>r&&!r.sold)){
+      const total=items.reduce((sum,r)=>sum+r.price,0);
+      sums.push(label+' '+yuan(total)+(idx===9?' · 人均 '+yuan(Math.round(total/2)):''));
+    }
+  }
+  const available=rows.filter(r=>!r.sold).length;
+  const summary=live?'在售 '+available+' 款 · '+(d.showSold?'标出':'隐藏')+'售罄 '+(rows.length-available)+' 款':names.length?(idx?'核对 '+names.length+' 款菜品':'识别 '+names.length+' 款 · 文案请人工核价'):'自定义内容，请人工核价';
+  return {problems,summary,sums};
+}
+
+function proof(d){
+  const {summary,problems,sums}=review(d,menu);
+  const ppi=d.original&&[0,87,104,293][d.source];
+  const lines=[summary,...problems,...sums];
+  if(ppi)lines.push('原图约 '+ppi+' ppi · '+(ppi<150?'建议远看，近看精印请换高清图或选矢量稿':'建议先打样'));
+  return '<div id="pm-proof" role="status" class="'+(problems.length?'pm-risk':'')+'"><strong>'+(problems.length?'发布前请核对':'发布前核对')+'</strong>'+lines.map(s=>'<div>'+esc(s)+'</div>').join('')+'</div>';
+}
+function syncMenu(rows){
+  if(JSON.stringify(rows)===JSON.stringify(menu))return false;
+  menu=rows;paint();
+  if(dialog.open&&draft){
+    const panel=$('#pm-proof');
+    if(panel)panel.outerHTML=proof(draft);
+    if(draft.kind==='menu'&&!draft.original)renderPage();
+  }
+  return true;
+}
  function warn(){
-   const sample={'鱼籽炸酱面':1800,'热干面':600,'牛肉拌面':2200,'鲜肉小馄饨':1200,'卤蛋':200,'豆浆':300,'酸梅汤':500};
-   const changed=menu.length!==7||menu.some(d=>d.sold||sample[d.name]!==d.price);
+   const changed=menu.length!==Object.keys(baseline).length||menu.some(d=>d.sold||baseline[d.name]!==d.price);
    let msg=tab==='deleted'?'彻底删除后无法恢复。已下载的文件与随包提供的原始素材不受影响。':changed?'菜品供应或价格已变。实时菜单自动更新，预置原稿、海报和图文请在发布前核对。':'';
    $('#pm-warning').hidden=!msg;$('#pm-warning').textContent=msg;
  }
@@ -109,19 +167,20 @@
      paint();toast(({copy:'已另存副本',trash:'已移入回收站',restore:'已恢复至作品库',purge:'已彻底删除'})[action])
    })
  }
- async function verifyOutput(rows){
-    const {cards:latest}=await call('list');
+ async function verifyOutput(rows,mode='download'){
+    const [{cards:latest},{menu:next}]=await Promise.all([call('list'),api('/api/shop/menu')]);
     if(rows.some(r=>!latest.some(n=>n.id===r.id&&!n.deleted&&n.rev===r.rev&&TXPress.marked(r)===TXPress.marked(n))))throw Error('作品或图片来源已变更，请关闭预览并刷新。');
-    if(!rows.some(r=>r.kind==='menu'&&!r.original))return;
-    const next=(await api('/api/shop/menu')).menu;
-    if(JSON.stringify(next)!==JSON.stringify(menu)){
-      menu=next;paint();if(dialog.open)renderPage();throw Error('菜单已变动，请核对更新后的价格并再次下载。')
-    }
+    if(syncMenu(next)&&mode!=='archive'&&rows.some(r=>r.kind==='menu'&&!r.original))throw Error('菜单已变动，请核对更新后的价格并再次下载。');
+    const risks=rows.map(r=>review(mode==='archive'?{...r,original:true}:r,next)).filter(r=>r.problems.length);
+    if(!risks.length)return true;
+    const reason=[...new Set(risks.flatMap(r=>r.problems))].join('，');
+    if(mode==='caption')throw Error(reason+'。请先编辑文案并重新核价。');
+    return confirmBox('有 '+risks.length+' 份作品需要核对',reason+'。文件将保留原内容，请勿直接印刷或发布。','仅下载存档');
  }
  async function output(rows){
   if(!rows.length)return;
   await lock(async()=>{
-    await verifyOutput(rows);
+    if(!await verifyOutput(rows))return;
     const n=await TXExport.output(rows,menu,files,notice);
     notice('已生成 '+n+' 个文件，请查看下载。')
   })
@@ -203,12 +262,13 @@
  }
  function previewPanel(){
    const d=draft, note=d.kind==='note', path=TXExport.paths(d,files);
-   const oldLink=(n,label)=>path[n]?`<a class="btn" href="${esc(TXExport.fileUrl(path[n]))}" download>${I('download',16)}${label}</a>`:'';
+   const oldLink=(n,label)=>path[n]&&n===0?`<button class="btn" data-action="archive">${I('download',16)}${label}</button>`:path[n]?`<a class="btn" href="${esc(TXExport.fileUrl(path[n]))}" download>${I('download',16)}${label}</a>`:'';
    if(d.deleted)return '<div class="pm-inspect"><h3>回收站</h3><p>恢复后可以继续编辑和导出。</p><button class="btn" data-action="restore">恢复作品</button></div>';
    return `<div class="pm-inspect">
     <div class="pm-detail-type">${d.kind==='note'?'社交图文':d.kind==='menu'?'门店菜单':'门店海报'}</div>
     <h2>${esc(d.name)}</h2><p class="pm-detail-spec">${desc(d)}</p>
     <p class="pm-small">${TXPress.marked(d)?'含 AI 生成标识 · 导出时保留':'已确认使用实拍原片'}${d.original||note?'':' · RGB 位图约 '+(d.kind==='poster'?'169':'188')+' ppi，照片细节受原图和裁切影响，请先打样。'}</p>
+    ${proof(d)}
     ${note?`<h3>${esc(d.postTitle)}</h3><p class="pm-content">${esc(TXExport.caption(d).slice(d.postTitle.length+2))}</p>
       <button class="btn primary" data-action="caption">${I('copy',16)}复制发布文案</button><textarea id="pm-clip" readonly hidden></textarea>`:
       `<p class="pm-content">${d.original?'预置印刷稿，发布前请核对菜单与价格。':d.kind==='menu'?'本页加载门店当前菜品和价格。导出前会再次核对价格。':'保存的作品可随时再次编辑。'}<br><br>${d.kind==='poster'?'420 × 594':'297 × 420'} mm，四边各留 3 mm 出血。${d.original?'':'工作室导出为 RGB 位图 PDF。'}印刷前请向印厂核对色彩及清晰度。</p>`}
@@ -355,18 +415,26 @@
   if(a==='download')output([draft]);
   if(a==='restore'){const d=draft;dialog.close();modify('restore',[d])}
   if(a==='jpg')lock(async()=>{
-    await verifyOutput([draft]);
+    if(!await verifyOutput([draft]))return;
     const sheets=TXPress.pages(draft,menu);
     if(!draft.original&&draft.kind==='menu'&&!sheets[0].lines?.length)throw Error('菜单为空。');
     const data=draft.original?await fetch(sheets[preview].src).then(r=>{if(!r.ok)throw Error('配图未加载');return r.blob()}):new Blob([await TXPress.jpg(await TXPress.draw(draft,sheets,preview,draft.kind==='note'?1200:2200))],{type:'image/jpeg'});
     TXExport.start(data,TXExport.safe(draft.name)+'-'+(preview+1)+'.jpg');
     notice('已生成当前页图片。')
   });
-  if(a==='caption'){
+  if(a==='archive')lock(async()=>{
+    if(!await verifyOutput([draft],'archive'))return;
+    const path=TXExport.paths(draft,files)[0];
+    const r=await fetch(TXExport.fileUrl(path));
+    if(!r.ok||r.redirected)throw Error('原稿下载失败，请刷新重试。');
+    TXExport.start(await r.blob(),path.split('/').pop());
+  });
+  if(a==='caption')lock(async()=>{
+   await verifyOutput([draft],'caption');
    const text=TXExport.caption(draft);
    try{await navigator.clipboard.writeText(text);notice('已复制发布标题与正文。')}
    catch{const field=$('#pm-clip');field.hidden=false;field.value=text;field.focus();field.select();notice('请长按或按 Ctrl+C 复制已选内容。')}
-  }
+  });
  };
  window.addEventListener('beforeunload',e=>{
   if(dialog.open&&editing&&JSON.stringify(draft)!==previous){e.preventDefault();e.returnValue=''}
@@ -375,9 +443,8 @@
    if(busy)return;
    try{
     const rows=(await api('/api/shop/menu')).menu;
-    if(JSON.stringify(rows)!==JSON.stringify(menu)){
-      menu=rows;paint();
-      if(dialog.open&&draft?.kind==='menu'&&!draft.original){renderPage();notice('菜品库已更新，请核对新菜单。')}
+    if(!busy&&syncMenu(rows)){
+      if(dialog.open&&draft?.kind==='menu'&&!draft.original){notice('菜品库已更新，请核对新菜单。')}
     }
    }catch(e){notice(e.message,true)}
  });

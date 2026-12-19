@@ -5,6 +5,7 @@ import json
 import re
 import unicodedata
 import media
+import shop
 
 PHOTO = {'hero','lift','noodle','beef','wonton','egg','soy','plum'}
 COLORS = {'jade','chili','cream','ink'}
@@ -66,7 +67,7 @@ def validate(db,data):
         if len(s)>limit or any(unicodedata.category(c) in {'Cc','Cs','Cf'} for c in s if c!='\n'):
             raise ValueError('请删除隐藏字符或缩短文案。')
         cleaned=re.sub(r'[\W_]','',unicodedata.normalize('NFKC',s))
-        if RX.search(cleaned) or re.search(r'最|唯一|疗效|治愈|首选|包治|全国首|首屈一指|百分之百|NO[壹一]',cleaned,re.I):
+        if shop.LIMIT.search(cleaned) or RX.search(cleaned) or re.search(r'最|唯一|疗效|治愈|首选|包治|全国首|首屈一指|百分之百|NO[壹一]',cleaned,re.I):
             raise ValueError('请移除绝对化表述、健康功效或夸大宣传。')
         result[k]=s
     if not all(result[k] for k in ['name','title','brand']):

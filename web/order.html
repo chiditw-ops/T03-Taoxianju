@@ -38,13 +38,17 @@
 </dialog>
 <dialog id="history" aria-label="我的订单"><button class="x" aria-label="关闭">×</button><h2>我的订单</h2><p id="history-hint">可查看本浏览器的订单、评价和店主回复。</p><div id="myOrders"></div><button id="older" hidden class="btn full">更早的订单</button></dialog>
 <dialog id="details" aria-label="菜品详情"><button class="x" aria-label="关闭">×</button><div id="detail"></div></dialog>
-<dialog id="confirm" aria-label="核对订单"><button class="x" aria-label="关闭">×</button><h2>核对订单</h2><div id="lines"></div>
+<dialog id="confirm" aria-label="核对订单"><button class="x" aria-label="关闭">×</button>
+ <div class="o-check-head"><h2>核对订单</h2><button id="order-read" type="button" aria-pressed="false">听订单</button></div>
+ <p role="status" id="read-status"></p>
+ <div id="lines"></div>
  <div class="o-side"><button id="empty">清空选餐</button><span id="order-total"></span></div>
  <div class="modes"><button data-mode="堂食" aria-pressed="true">堂食</button><button data-mode="打包" aria-pressed="false">打包</button></div>
  <div id="table-confirm" class="table-label" hidden></div>
  <section id="benefits" aria-label="会员优惠"></section>
  <label>口味备注<input id="note" maxlength="40" placeholder="选填，例如少葱、酱分开"></label>
- <p id="warn" role="alert"></p><p class="muted">订单直达后厨，请到店付款。</p><button id="send" class="btn red full">确认下单</button>
+ <div id="check-total"></div>
+ <p id="warn" role="alert"></p><p class="muted">确认后订单直达后厨，请到店付款。</p><button id="send" class="btn red full">确认下单</button>
 </dialog>
 <dialog id="receipt" aria-label="订单详情"><div id="result" aria-live="polite"></div><button class="btn primary full" id="back">返回菜单</button></dialog>
 <dialog id="feedback" aria-labelledby="rate-title">

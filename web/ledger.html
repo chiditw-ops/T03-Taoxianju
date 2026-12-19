@@ -37,7 +37,7 @@
    <p>开店电脑可使用本机麦克风。若离线听写未就绪，请按 README.md 的「离线语音」准备本机组件，重启服务后再试。也可以直接填写下方文字。</p>
   </details>
   <textarea id="lg-text" aria-label="口述内容" maxlength="360" placeholder="也可直接输入，比如「卖了八碗热干面，买了十斤猪肉花了一百六十元」"></textarea>
-  <div class="lg-heading"><span>按当日菜单核价</span><button class="btn primary" id="lg-parse">识别明细 <span data-ico="chevronRight"></span></button></div>
+  <div class="lg-heading"><span id="lg-price-label">按当前菜单核价</span><button class="btn primary" id="lg-parse">识别明细 <span data-ico="chevronRight"></span></button></div>
 </section>
 <section class="lg-panel lg-report">
  <div class="lg-heading"><div class="lg-title"><h2>收支明细</h2><span id="lg-summary"></span></div>
@@ -54,6 +54,9 @@
   <div class="lg-heading"><div class="lg-title"><h2>次日备料</h2><span id="lg-target"></span></div><button id="lg-inventory" class="lg-link">盘点库存</button></div>
   <div class="lg-climate"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><label for="lg-weather">预计天气</label><select id="lg-weather"><option>晴</option><option>多云</option><option>小雨</option><option>大雨</option><option>高温</option><option>降温</option></select><span id="lg-factor"></span></div>
   <p class="lg-note" id="lg-reason"></p>
+  <button class="lg-review" id="lg-review" type="button" aria-haspopup="dialog" hidden>
+   <span data-ico="chart"></span><span><b id="lg-review-day"></b><small id="lg-review-summary"></small></span><span data-ico="chevronRight"></span>
+  </button>
   <div class="lg-stockline lg-head"><span>食材 / 成品</span><span>现有</span><span>净需准备</span></div>
   <div id="lg-needs"></div>
   <details id="lg-details"><summary>查看销量依据与配方</summary><div id="lg-plan"></div></details>

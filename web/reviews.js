@@ -64,6 +64,7 @@ function filtered(){
   (state.filter==='open'&&editable(x))||(state.filter==='urgent'&&!done(x)&&x.label==='差评')||
   (state.filter==='approved'&&approved(x))||(state.filter==='done'&&done(x))
  return state.rows.filter(x=>folderMatch(x)&&match(x)&&(!label||x.label===label)&&
+  (!state.issue||(state.issue.topic===x.topic&&x.created.slice(0,10)>=state.issue.since&&x.created.slice(0,10)<=state.issue.until))&&
   (!source||source===x.source)&&(origin(x)+x.topic+x.text+(x.receipt||'')).toLowerCase().includes(query)).sort((a,b)=>{
    if(state.folder==='inbox'&&state.priority){
     const rank=x=>(done(x)?4:0)+labels.indexOf(x.label)
@@ -74,7 +75,8 @@ function filtered(){
 }
 function clearBatch(){state.batch=false;state.selected.clear()}
 function reset(){state.page=0;$('rating').value='';$('origin19').value='';$('search').value='';clearBatch();mobile(false)}
-function go(filter='open',id=null,folder='inbox',detail=false){
+function go(filter='open',id=null,folder='inbox',detail=false,issue=null){
+ state.issue=issue
  state.filter=filter;state.folder=folder;state.id=id;reset()
  if(id)state.page=Math.max(0,Math.floor(filtered().findIndex(x=>x.id===id)/20))
  render(true);if(detail&&id)mobile(true)
@@ -90,6 +92,8 @@ function alertMessage(text=''){
  $('alert19').innerHTML=text?'<button data-op="reload">'+glyph('bell')+'<span>'+esc(text)+'</span> 刷新查看</button>':''
 }
 function summary(){
+ $('ri-target').hidden=!state.issue
+ if(state.issue)$('ri-target').innerHTML='<strong>'+esc(state.issue.topic)+' · 近 7 天待跟进</strong><span>'+esc(state.issue.action)+'</span>'+action('release','清除筛选','x')
  const inbox=state.rows.filter(x=>x.folder==='inbox'),neg=inbox.filter(x=>!done(x)&&x.label==='差评').length
  const distributions=labels.map(l=>inbox.filter(x=>x.label===l).length)
  const stats=[['open','待回复',inbox.filter(editable).length,'message'],['urgent','差评待跟进',neg,'bell'],
@@ -302,7 +306,35 @@ function toggle(id,on){
   state.selected.add(id)
  }else state.selected.delete(id)
 }
+async function showIssues(){
+ const data=await post('issues')
+ const repeats=data.issues.filter(i=>i.recent>=2&&i.topic!=='整体体验').length
+ const max=Math.max(1,...data.issues.map(i=>i.recent))
+ const rows=data.issues.map((i,n)=>{
+  const flag=i.topic==='食品情况'&&i.pending?'优先核实':i.recent>=2&&i.topic!=='整体体验'?'重复出现':''
+  return '<section class="ri-task"><div class="ri-between"><strong>'+esc(i.topic)+(flag?'<em>'+flag+'</em>':'')+'</strong>'+
+   (i.pending?'<button type="button" data-follow="'+n+'">跟进 '+i.pending+' 条 '+glyph('chevron-right',14)+'</button>':'<small>已全部处理</small>')+'</div>'+
+   '<div class="ri-track"><i><b style="width:'+Math.round(i.recent/max*100)+'%"></b></i><small>本期 '+i.recent+' · 上期 '+i.prior+'</small></div><p>'+esc(i.action)+'</p></section>'
+ }).join('')
+ openDialog('差评复盘 · 近 7 天','<div class="ri-window">'+esc(data.since)+' 至 '+esc(data.until)+'　按北京时间录入日统计</div>'+
+   '<div class="ri-total"><div><b>'+data.recent+'</b>本期差评</div><div><b>'+data.prior+'</b>前 7 天</div><div><b>'+data.pending+'</b>待跟进</div><div><b>'+repeats+'</b>重复主题</div></div>'+
+   '<p>统计点餐和外卖导入，含归档，不含回收站。同一主题至少出现两次计入重复，未明确原因的整体体验除外。</p>'+
+   '<div class="ri-tasklist">'+(rows||'<p>近 7 天暂未记录差评。</p>')+'</div>')
+ $('panel').scrollTop=0
+ $('modal').querySelectorAll('[data-follow]').forEach(b=>b.onclick=()=>{
+  if(state.busy)return
+  const selected=data.issues[Number(b.dataset.follow)]
+  work(async()=>{
+   const fresh=await post('list')
+   closePanel();setRows(fresh)
+   go('urgent',null,'inbox',false,{...selected,since:data.since,until:data.until})
+   $('ri-target').scrollIntoView({block:'nearest'})
+  })
+ })
+}
 async function perform(op,b){
+ if(op==='week')return showIssues()
+ if(op==='release')return go('urgent')
  const x=current()
  if(op==='add')return startImport()
  if(op==='back')return mobile(false)

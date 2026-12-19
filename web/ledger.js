@@ -16,7 +16,7 @@ function notify(e){
  if($('dialog').open){$('dialog').scrollTop=0}
  else toast(error.textContent)
 }
-const disables=['date','add','save','parse','weather','text','wav','cancel','inventory','prev','next','history','trash','day','week','close','more','pending','skipped','reload'];
+const disables=['date','add','save','parse','weather','text','wav','cancel','inventory','prev','next','history','trash','day','week','close','more','pending','skipped','reload','review'];
 function disable(active){
  for(const k of disables)$(k).disabled=active;
  $('mic').disabled=busy||!data;
@@ -55,11 +55,20 @@ function render(d){
  $('target').textContent=short(d.target);
  $('factor').textContent='× '+(d.coeff/100).toFixed(2);
  const extra=d.prefs.extra;
- $('reason').textContent=d.plan.length?'按近 7 天中有销量的 '+d.n+' 天估算，已扣除盘点库存。'+(extra?'额外调整 '+(extra>0?'+':'')+extra+'%。':''):'近 7 天没有可估算的在用菜品。请记录带数量的销售。';
+ $('price-label').textContent=d.day===d.today?'按当前菜单核价':'补记请核对历史单价';
+ const review=d.review;
+ $('review').hidden=!review?.lines?.length;
+ if(review?.lines?.length){
+   const high=review.lines.filter(x=>Number(x.gap)>0).length;
+   const low=review.lines.filter(x=>Number(x.gap)<0).length;
+   $('review-day').textContent=short(review.day)+' 备料复盘';
+   $('review-summary').textContent=high||low?'销量高于预估 '+high+' 项，低于预估 '+low+' 项':'各品项销量均与预估一致';
+ }
+ $('reason').textContent=d.plan.length?'近 7 天有 '+d.n+' 天可用销量。'+(d.prefs.rev?'已扣除盘点库存。':'尚未盘点，库存暂按零计。')+(extra?'额外调整 '+(extra>0?'+':'')+extra+'%。':''):'近 7 天没有可估算的在用菜品。请记录带数量的销售。';
  $('needs').innerHTML=d.needs.map(m=>'<div class="lg-stockline"><span>'+esc(m.name)+'</span><span>'+number(m.onHand)+' '+esc(m.unit)+'</span><b class="'+(!m.net?'lg-full':'')+'">'+(m.net?number(m.net)+' '+esc(m.unit):'备量充足')+'</b></div>').join('')||'<p class="lg-empty">暂无备料建议</p>';
  $('orders').disabled=!d.needs.length;
  $('details').hidden=!d.plan.length;
- $('plan').innerHTML='<p>'+short(d.since)+' — '+short(d.day)+'，按有销量日期计算。日均销量乘天气系数，再乘调整比例，向上取整。天气系数为经验值。</p>'+
+ $('plan').innerHTML='<p>'+short(d.since)+' — '+short(d.day)+'，仅统计在用菜品且单位可换算的销售日。日均销量乘天气系数和调整比例，向上取整。天气系数为经验值。</p>'+
   d.plan.map(p=>'<div><b>'+esc(p.name)+'</b><span>日均 '+p.mean+' → '+p.tomorrow+' '+esc(p.unit)+'</span></div>').join('')+
   '<p>配方用量 · 盘点前</p>'+d.needs.map(m=>'<small>'+esc(m.name)+' '+number(m.qty)+esc(m.unit)+'　'+esc(m.rule)+'</small>').join('');
  $('tip').textContent=d.voiceReady?'每次可说 14 秒。音频仅在店主电脑处理，不保存。':'也可直接输入文字。导入音频需本机语音模型。';
@@ -297,6 +306,26 @@ async function history(action){
 }
 $('history').onclick=()=>task(()=>history('history'));
 $('trash').onclick=()=>task(()=>history('trash'));
+$('review').onclick=()=>{
+ const r=data?.review;
+ if(!r?.lines?.length||busy||recording)return;
+ modal('备料复盘','',null);
+ $('context').textContent='我的账本　/　'+r.day;
+ const factor=(r.coeff/100).toFixed(2), adjustment=(r.extra>0?'+':'')+r.extra+'%';
+ const high=r.lines.filter(x=>Number(x.gap)>0).length;
+ const low=r.lines.filter(x=>Number(x.gap)<0).length;
+ const rows=r.lines.map(x=>{
+   const gap=Number(x.gap);
+   return '<tr><th scope="row">'+esc(x.name)+'<small>'+esc(x.unit)+'</small></th><td>'+number(x.estimate)+'</td><td>'+number(x.actual)+'</td>'+
+   '<td class="'+(gap>0?'over':gap<0?'under':'')+'">'+(gap>0?'+':'')+number(gap)+'</td></tr>';
+ }).join('');
+ $('other').innerHTML='<section class="lg-gap"><div class="lg-ribbon">'+
+   '<span>销量高于预估<b>'+high+' 项</b></span><span>低于预估<b>'+low+' 项</b></span><span>符合预估<b>'+(r.lines.length-high-low)+' 项</b></span></div>'+
+   '<p class="lg-note">按 '+short(r.since)+' 至 '+short(r.through)+' 的 '+r.n+' 天可用销量回算。'+
+   (r.configured?'已设':'默认')+esc(r.weather)+' × '+factor+'，额外调整 '+adjustment+'。</p>'+
+   '<table aria-label="销量与回算预估"><thead><tr><th>品项</th><th>预估</th><th>实售</th><th>差额</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+   '<p class="lg-note">差额是实售量减去预估量。回算采用当前菜单和账本，未计入库存。请结合当天售罄、剩余和漏记情况，再调整明天的备料。</p></section>';
+};
 $('inventory').onclick=()=>{
  if(!data)return;
  const d=data;
@@ -315,7 +344,7 @@ $('inventory').onclick=()=>{
   '<label>预计天气<select id="lg-forecast">'+$('weather').innerHTML+'</select></label>'+
   '<label>额外调整（%）<input id="lg-extra" inputmode="text" value="'+d.prefs.extra+'"></label>'+
   '<p class="lg-note">可在天气预估的基础上调整 −50% 至 +100%。例如填 10，预计多备一成。</p><h3>现有库存</h3>'+
-  (d.needs.map((m,i)=>'<label>'+esc(m.name)+'（'+esc(m.unit)+'）<input inputmode="numeric" data-stock="'+i+'" value="'+m.onHand+'"><small>预估用量 '+number(m.qty)+' '+esc(m.unit)+'</small></label>').join('')||'<p>尚无对应菜品销量。可先保存天气和备料调整。</p>')+'</div><button class="lg-link" id="lg-zero">本次库存全部填 0</button>';
+  (d.needs.map((m,i)=>'<label>'+esc(m.name)+'（'+esc(m.unit)+'）<input inputmode="numeric" data-stock="'+i+'" value="'+m.onHand+'"><small>当前估算 '+number(m.qty)+' '+esc(m.unit)+'，保存后重算</small></label>').join('')||'<p>尚无对应菜品销量。可先保存天气和备料调整。</p>')+'</div><button class="lg-link" id="lg-zero">本次库存全部填 0</button>';
  $('forecast').value=d.weather;
  $('zero').onclick=()=>$('other').querySelectorAll('[data-stock]').forEach(el=>el.value='0');
 };
@@ -372,7 +401,7 @@ $('export').onclick=()=>{
 };
 $('orders').onclick=()=>{
  if(!data)return;
- exportCSV('备料单-'+data.target,[['备料日期','预计天气','食材或成品','单位','预计总量','库存','净需准备','配方依据'],...data.needs.map(m=>[data.target,data.weather,m.name,m.unit,m.qty,m.onHand,m.net,m.rule])]);
+ exportCSV('备料单-'+data.target,[['备料日期','预计天气','食材或成品','单位','预计总量','库存','净需准备','配方依据','销量起日','销量止日','有效天数','天气系数','额外调整百分比'],...data.needs.map(m=>[data.target,data.weather,m.name,m.unit,m.qty,m.onHand,m.net,m.rule,data.since,data.day,data.n,(data.coeff/100).toFixed(2),data.prefs.extra])]);
 };
 function micState(live){
  $('mic').setAttribute('aria-pressed',String(live));

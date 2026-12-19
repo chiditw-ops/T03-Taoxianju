@@ -270,8 +270,17 @@ class Handler(BaseHTTPRequestHandler):
             if base not in urls:raise ValueError('请选择本机地址。')
             with closing(connect()) as db:
                 stats=dict(pending=db.execute('SELECT count(*) FROM orders WHERE stage=0').fetchone()[0],active=db.execute('SELECT count(*) FROM menu WHERE sold=0 AND deleted=0').fetchone()[0])
-            return self.send(dict(urls=urls,base=base,public_base=getattr(self.server,'public_base',''),lan=bool(self.server.addrs),order=qr.svg(base+'/order.html'),join=qr.svg(base+'/join.html'),ai=bool(ai.secret()),**stats))
+            return self.send(dict(urls=urls,base=base,public_base=getattr(self.server,'public_base',''),lan=bool(self.server.addrs),order=qr.svg(base+'/order.html'),join=qr.svg(base+'/join.html?register=1'),ai=bool(ai.secret()),**stats))
         if p=='/api/shop/voice':return self.send(menu_voice.handle(body,self.addr))
+        if p=='/api/shop/checkout-voice':
+            import checkout_voice
+            if length>8192:raise ValueError('请核对订单。')
+            with closing(connect()) as db,db:
+                db.execute('BEGIN')
+                uid=member_auth.resolve(db,self.member_token) if self.member_token else None
+                scope=sign('order-view:'+(uid or self.guest))
+                result=checkout_voice.review(db,body,uid,scope,self.addr)
+            return self.send(result)
         if p=='/api/shop/brand':
             with closing(connect()) as db:
                 brand=overview.config(db)
@@ -281,7 +290,7 @@ class Handler(BaseHTTPRequestHandler):
         if key=='join' and (len(seg)!=4 or length>8192):
             raise ValueError('请核对会员请求。')
         with closing(connect()) as db,db:
-            if key in ('promo','media') or key in ('shop','join','members','kitchen','overview') and seg[-1] not in ('menu','past','ask','list','state','report','status','stats','history'):
+            if key in ('promo','media') or key in ('shop','join','members','kitchen','overview') and seg[-1] not in ('menu','past','ask','list','state','report','status','stats','history','handover'):
                 db.execute('BEGIN IMMEDIATE')
             elif key in ('shop','kitchen','overview','join','members'):
                 db.execute('BEGIN')

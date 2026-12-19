@@ -31,7 +31,7 @@ PRIVATE = re.compile(
     r"(?:电话(?=[\s:0-9])|手机|号码|微信|微[信芯]|QQ|姓名|用户名|顾客名|身份证|住址|地址|送至|送到我家|订单号|订单(?=[0-9])|单号|联系我(?!们)|加我|收件人|收货人|取餐码)[为是:：\s]*[^,，!！?？。；;]{1,60}|"
     r"(?:我叫|叫我|称呼我|我姓|姓氏|本人叫|名叫|实名|本名|名字|昵称|网名|署名|收件人|收货名|尊姓)[为是叫:：\s]*[\u4e00-\u9fff·]{1,10}|"
     r"(?:我是|本人是)[\u4e00-\u9fff]{2,4}|[\u4e00-\u9fa5]{1,3}(?:先生|小姐|女士|太太|师傅家|同学|老板家)|"
-    r"[^,，!！?？。；;\s]{1,25}(?:街道|大街|路|弄堂|小区|社区|大道|公寓|宿舍|花园|巷|园区|大厦|街口|广场|大学|写字楼|酒店)[^,，!！?？。；;]{0,32}|"
+    r"[^,，!！?？。；;\s]{1,25}(?:街道|大街|(?<!在)路|路(?!上)|弄堂|小区|社区|大道|公寓|宿舍|花园|巷|园区|大厦|街口|广场|大学|写字楼|酒店)[^,，!！?？。；;]{0,32}|"
     r"(?:[0-9〇零壹一幺二两三四五六七八九][\s.·_()/—\-]*){5,}[Xx]?|"
     r"(?:[A-Za-z\d][\s._\-]*){6,}|[\d一二三四五六七八九十]+(?:号楼|栋|幢|楼|单元|室|座)[^,，!！?？。；;]{0,20}",
     re.I,
@@ -239,6 +239,9 @@ def topic(text):
     for pat,_ in CONTEXT[1:4]:
         text=re.sub(pat,"",clean(text))
     for key,pat in (
+        ("食品情况",r"(?:勺[子柄]?|筷[子头]?|餐具|汤匙|碗底|碗里|杯口).{0,8}(?:油渍|污[垢渍]|脏东西|没洗干净|饭渣|霉斑)"),
+        ("封装",r"(?:碗盖|盖子|杯盖|饭盒|盒盖|汤盒).{0,5}(?:没扣|没[压盖拧]紧|松了|脱落)|(?:整|满)[袋包].{0,3}(?:汤|油渍|汁水)|(?:酱汁?|汤汁?|酱料).{0,6}(?:单独|分开)[放装]"),
+        ("服务",r"主动.{0,8}确认.{0,4}(?:忌口|备注|要求)|骑手.{0,8}礼貌"),
         ("食品情况",r"发酸|发馊|生肉|(?<!生)(?<!脆)生的|白芯|没煮熟|没做熟|没熟|头发|异物|变质|发霉|馊|过期|夹生|异味|变味|酸臭|不干净|虫子|蟑螂|玻璃|钢丝|塑料[片屑]|毛发|不舒服|腹泻|拉肚子|不新鲜"),
         ("错餐",WRONG_SIZE),
         ("漏餐",MISSING_FOOD),
@@ -345,6 +348,12 @@ def compose(text, label, tone="自然"):
     # 仅使用预先审定的语句。主题聚焦最需要回应的细节，不复制顾客原文。
     if idx == 0:
         for pat,response in (
+            (r"主动.{0,8}确认.{0,4}(?:忌口|备注|要求)", "谢谢您留意到这个细节。遇到需要确认的口味要求，我们会先问清楚再备餐。"),
+            (r"骑手.{0,8}礼貌", "谢谢您也留意到骑手的用心。收到餐时能有个好心情，我们也很开心。"),
+            (r"豆浆.{0,4}(?:热乎|热腾|温热)", "能喝上一口温热的豆浆，搭配主食更舒坦。谢谢您的分享。"),
+            (r"酱香.{0,12}(?:嚼劲|筋道|劲道)", "谢谢您喜欢这口酱香！煮面时我们也会留意火候，让面条拌好后还带些嚼劲。"),
+            (r"第[二三四五六七八九十\d]+次|又点了", "欢迎再次光顾！很高兴熟悉的味道还是合您的口味。"),
+            (r"(?:袋|包装|封口).{0,8}(?:用心|仔细).{0,8}(?:够|足)", "谢谢您认可分量和包装。出餐时我们会继续把每份餐称好、封好。"),
             (r"(?:单[点卖买]|单独[点卖买]|加购|另外[买点])", "谢谢您喜欢这口配菜！单独加点的想法我们记下了，会请后厨评估。"),
             (r"冰冰凉|冰镇|解暑|解腻", "冰凉的饮品配上一碗面，吃完也清爽，谢谢您喜欢这份搭配。"),
             (r"馄饨.{0,9}(?:热|暖)|(?:热|暖).{0,9}馄饨","热乎的馄饨配一口汤，吃得舒服就好。谢谢您惦记小店。"),
@@ -365,6 +374,10 @@ def compose(text, label, tone="自然"):
                 break
     if idx == 1:
         for pat,response in (
+            (r"(?:酱汁?|汤汁?|酱料).{0,6}(?:单独|分开)[放装]", "分开装的建议很实用，拌的时候也方便自己控制用量。我们会和打包的伙伴商量一下。"),
+            (r"(?:包装|餐盒).{0,6}(?:普通|一般)", "谢谢您提到包装。我们会一起看看餐盒是否好打开、拿取是否方便。"),
+            (r"(?:分量|份量).{0,12}(?:正好|刚好|合适)", "分量合适就好，谢谢您特意告诉我们。"),
+            (r"软硬(?:正好|适中|合适)", "面条软硬合适就好，我们会继续留意煮面的时间。"),
             (r"(?:芝麻酱|酱汁|酱料|炸酱|麻酱)(?:的量|给得|给的)?(?:稍微|有点|偏|略微|稍|太|再)?(?:少|不够|再多)","收到您对酱料分量的建议。我们会再试拌，看看每份的用量能不能把面条拌匀。"),
             (r"有[一]?点坨|略微坨|稍微坨|有些结块","谢谢您提到面条有些粘连。我们会留意沥水和装盒的时间，试试怎样让面更好拌开。"),
             (r"馅儿?|肉味","关于馅料的口感，我们会再核对配料比例，看看怎样让肉香更明显。"),
@@ -391,6 +404,18 @@ def compose(text, label, tone="自然"):
                 )
                 detail=choices[int(hashlib.sha256(text.encode()).hexdigest()[:8],16)%len(choices)]
     if idx == 2:
+        if key == "餐具":
+            detail="我们会对照小票上的餐具选项，封袋前再核对筷勺是否放齐。"
+        if key == "口味备注" and re.search("餐具|筷子|勺子",text):
+            detail="口味要求和餐具都要核对。我们会在备餐时看清备注，再在封袋前逐项检查筷勺。"
+        if key == "封装" and re.search("碗盖|盖子|汤碗|杯盖|盒盖",text):
+            detail="我们会逐一按压检查盖沿，把汤品单独装袋。请从原订单联系店里核实餐损。"
+        if key == "出餐速度" and re.search("没人回|没回|不回复|不理人",text):
+            detail="让您久等了，催单时也没能及时答复。我们会对照出餐和交接时间，和当班伙伴核实回复情况。"
+        if key == "食品情况" and re.search("油渍|污[垢渍]|没洗干净|饭渣|霉斑",text):
+            detail="请先停用并保留相关餐具，通过原订单联系店里。我们会立即核对餐具清洁、存放和装袋环节。"
+        if key == "食品情况" and re.search("豆浆|饮品",text) and re.search("馊|酸臭|变质|异味",text):
+            detail="请先暂停饮用，保留饮品和包装，通过原订单联系店里。我们会优先核对该批次的制作时间和存放情况。"
         if key == "面条口感" and re.search("馄饨|饺子",text):
             detail="我们会检查面皮的厚薄和收口，也会复查煮制时间，留意装盒时有没有破皮。"
         if key == "面条口感" and re.search("肉.{0,10}(?:柴|硬|不烂|不动)",text):
@@ -403,6 +428,8 @@ def compose(text, label, tone="自然"):
             detail="我们会核对小票与餐品，也会向当班伙伴了解沟通情况。请从原订单联系我们核实。"
         if key == "漏餐" and re.search("少了|仅|只有|只送|就一",text):
             detail="请通过原订单联系店里，我们会逐份核对主餐和加餐的数量，检查分袋时有没有漏装。"
+        if key == "漏餐" and re.search("冰凉|凉透|冷了|凉了",text):
+            detail="餐品没送齐，到手时还凉了。请从原订单联系店里，我们会核对小票、分袋数量和保温交接情况。"
         if key == "错餐":
             detail="餐品和预期不符，请从原订单联系我们核对。我们也会逐项复查小票、贴签和交接。"
             if re.search(WRONG_SIZE,text):
@@ -700,11 +727,52 @@ def move(db, owner, body, source):
     return {"moved":len(items),"items":listing(db,owner,source)}
 
 
+CHECKLIST = {
+    '食品情况':'先核实餐品和批次，保留包装，通知当班负责人检查备餐和存放记录。',
+    '漏餐':'按小票逐项点数，检查加餐与分袋，交接时再看一次总件数。',
+    '错餐':'核对小票、餐盒标签和取餐号，排查相邻两单是否拿反。',
+    '餐具':'对照订单餐具选项，封袋前核实筷勺和餐巾。',
+    '封装':'检查杯盖和盒沿是否扣紧，汤品单独装袋后再检查渗漏。',
+    '口味备注':'备餐前圈出忌口和加减项，封袋时对照小票再核对一次。',
+    '出餐速度':'分别核对接单、出餐和交接时间，定位等待最长的环节。',
+    '温度':'对照出餐与取餐时间，检查保温袋和冷热分装。',
+    '服务':'核查当班沟通记录，确认催单和售后消息是否及时回复。',
+    '分量':'按规格抽称同一道菜，核对小票与装盒份量。',
+    '面条口感':'计时复查煮面和沥水，试拌一份外送时间后的成品。',
+    '价格':'对照菜单、外卖标价和小票，核查规格与加价说明。',
+    '咸淡':'核对酱汁及盐的单份用量，换班前抽查调味。',
+    '辣度':'对照订单辣度和辣油定量，检查分装标签。',
+    '整体体验':'查看原评价，先确认具体问题，再决定需要调整的环节。',
+}
+
+def issue_digest(db, owner):
+    """按录入日分窗。导入时间不能代表外卖消费日期，已归档记录仍计入历史。"""
+    today=datetime.now(CST).date()
+    since,previous,end=(today-timedelta(days=6)).isoformat(),(today-timedelta(days=13)).isoformat(),(today+timedelta(days=1)).isoformat()
+    rows=db.execute("""SELECT r.topic, COUNT(*) AS total,
+        SUM(CASE WHEN r.created>=? THEN 1 ELSE 0 END) AS recent,
+        SUM(CASE WHEN r.created>=? AND r.folder='inbox' AND r.handled_at IS NULL AND m.item IS NULL THEN 1 ELSE 0 END) AS pending
+        FROM review_items r LEFT JOIN review_inbox m ON r.id=m.item AND m.owner=r.owner
+        WHERE r.owner=? AND r.source IN ('点餐','导入') AND r.created>=? AND r.created<?
+          AND r.folder!='trash' AND r.label='差评' GROUP BY r.topic""",
+        (since,since,owner,previous,end)).fetchall()
+    issues=[]
+    for topic_name,total,recent,pending in rows:
+        if recent:
+            issues.append(dict(topic=topic_name,recent=recent,prior=total-recent,pending=pending,
+                         action=CHECKLIST.get(topic_name,'复查单份用量与配比，同一批次先试味再核对。')))
+    issues.sort(key=lambda v:(not(v['topic']=='食品情况' and v['pending']>0),-v['pending'],-v['recent'],v['topic']))
+    return dict(since=since,until=today.isoformat(),issues=issues,
+                recent=sum(r['recent'] for r in issues),prior=sum(r[1]-r[2] for r in rows),
+                pending=sum(r['pending'] for r in issues))
+
 def handle(db, path, body, user):
     if not user or not isinstance(body, dict) or not path.startswith("/api/reviews/"):
         raise ValueError("需要店主登录")
     op = path[len("/api/reviews/"):]
     src = source_for(body)
+    if op == "issues":
+        return issue_digest(db,user)
     if op == "alerts":
         counts = db.execute("""SELECT COALESCE(MAX(r.id),0) AS newest, COUNT(*) AS pending,
             SUM(CASE WHEN label='差评' THEN 1 ELSE 0 END) AS negative
