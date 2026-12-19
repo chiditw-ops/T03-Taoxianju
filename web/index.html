@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>陶仙居 · 营业概览</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/home.css"><script defer src="/base.js"></script><script defer src="/qrcode.js"></script><script defer src="/tables.js"></script><script defer src="/home.js"></script><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
+<script src="/appearance.js"></script><link rel="stylesheet" href="/business.css"><script defer src="/business.js"></script></head>
+<body><div id="shell"></div><main id="office">
+<section id="dash">
+ <header class="hm-head"><div><h1>营业概览</h1><p id="date"></p></div><div class="hm-filter" role="group" aria-label="统计周期"><button data-days="1" aria-pressed="true">今日</button><button data-days="7">近 7 天</button><button data-days="30">近 30 天</button></div></header>
+ <div id="hm-error" role="alert" hidden></div>
+ <div id="metrics"></div>
+ <div class="hm-layout">
+  <section class="card hm-orders"><div class="hm-title"><h2>出餐进度</h2><a href="/kitchen.html#orders">查看后厨 <span>→</span></a></div>
+   <div id="stages"></div><div id="tickets"></div></section>
+  <section class="card hm-feature"><div id="special"></div><div class="hm-links"><a href="/order.html" target="_blank" rel="noopener" data-glyph="external">顾客点餐</a><a href="#codes" data-glyph="qr">扫码桌牌</a></div></section>
+  <section class="card hm-chart"><div class="hm-title"><h2>成交趋势</h2><small class="muted" id="period"></small></div><div id="chart"></div><div class="hm-hint" id="hint"></div></section>
+  <section class="card hm-work"><div class="hm-title"><h2>门店待办</h2><small id="sync-time" class="muted"></small></div><div id="todo"></div></section>
+ </div>
+ <div class="hm-layout second">
+  <section class="card"><div class="hm-title"><h2 id="top-title">菜品销量</h2><a href="/kitchen.html#menu">管理菜品 →</a></div><div id="rank"></div></section>
+  <section class="card"><div class="hm-title"><h2>常用操作</h2></div><div class="hm-short"><a href="/ledger.html" data-glyph="mic">记一笔</a><a href="/promo.html" data-glyph="image">做海报</a><a href="/members.html" data-glyph="ticket">核销权益</a><a href="/reviews.html" data-glyph="message">回复评价</a></div></section>
+ </div>
+</section>
+<section id="settings" hidden>
+ <header class="hm-head"><div><h1>门店设置</h1><p>管理营业状态、点餐方式和门店外观。</p></div><a class="btn" href="/order.html" target="_blank" rel="noopener" data-glyph="external">预览点餐页</a></header><div class="tx-bar"><small>管理平台外卖订单与到店扫码收款</small><button type="button" class="tx-open" data-business>外卖与收款</button></div>
+ <div class="hm-layout">
+  <form id="config" class="card" autocomplete="off">
+  <div class="hm-title"><h2>门店资料</h2><span id="draft-badge" hidden>尚未保存</span></div>
+  <div class="brand-editor">
+   <div class="brand-tile" id="logo-preview" aria-label="门店标志预览"><span id="logo-mark" class="tx-stamp">陶</span></div>
+   <div><div class="row">
+    <button type="button" class="btn" id="upload-logo" data-glyph="upload" disabled>更换 Logo</button>
+    <button type="button" id="reset-logo" hidden>恢复默认</button>
+   </div><p>JPG、PNG 或 WebP，建议使用方形图片。</p></div>
+   <input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  </div>
+  <p role="alert" id="logo-error"></p>
+  <label for="branch">门店名称</label><input required maxlength="22" id="branch" placeholder="鱼籽炸酱面">
+  <label for="notice">门店公告</label><textarea maxlength="80" rows="3" id="notice" placeholder="例如，午市繁忙，打包约需等候 10 分钟。"></textarea>
+  
+  <div class="hm-toggle"><div><strong>用餐方式</strong><p>至少启用一种方式。</p></div><div class="row"><label><input type="checkbox" id="dine"> 堂食</label><label><input type="checkbox" id="pack"> 打包</label></div></div>
+  <fieldset class="theme-pick"><legend>主题颜色</legend>
+    <div id="theme-options"></div>
+    <p>选择颜色即可预览。保存后，工作台和顾客页面会一起更新。</p>
+  </fieldset>
+  <p id="config-error" role="alert"></p>
+  <div class="row form-footer">
+   <button class="btn primary" type="submit" id="save" disabled>保存设置</button>
+   <button class="btn" type="button" id="undo-config" hidden>放弃修改</button>
+   <button class="btn" type="button" id="reload-config" hidden>重新读取</button>
+  </div></form>
+  <div class="stack hm-safe">
+  <section class="card" id="trade-card">
+   <div class="hm-title"><h2>营业状态</h2><strong id="trade-state" class="tx-status" role="status">连接中</strong></div>
+   <p id="trade-text">正在读取门店状态…</p>
+   <button type="button" id="trade-action" class="btn" disabled aria-haspopup="dialog">切换营业状态</button>
+  </section>
+  <section class="card" id="device-settings">
+   <button type="button" data-tx-mode="full" aria-pressed="false">深色模式</button>
+   <p>仅在当前浏览器生效，自动记住你的选择。</p>
+  </section>
+  <section class="card"><div class="hm-circle" data-glyph="lock"></div><h2>数据备份</h2><p>导出当前数据库，包括订单、上传的图片、账本、评价和会员权益。请存放在店主自己的安全位置。</p><button class="btn" id="backup" data-glyph="download">下载备份</button><small>仅限开店电脑。恢复时先停止服务，再运行 Upgrade.cmd。</small></section>
+  </div>
+ </div>
+</section>
+<section id="codes" hidden>
+ <header class="hm-head"><div><h1>扫码桌牌</h1><p>每桌一个点餐码，顾客扫码后自动带入桌号。</p></div>
+   <button id="table-print-all" class="btn primary" disabled data-glyph="printer">批量打印</button>
+   <button id="printqr" hidden class="btn primary" data-glyph="printer" disabled>打印桌牌</button></header>
+ <div class="hm-filter table-nav" role="group" aria-label="桌牌用途">
+   <button data-qr="tables" aria-pressed="true">按桌点餐</button>
+   <button data-qr="order" aria-pressed="false">通用点餐</button>
+   <button data-qr="join" aria-pressed="false">熟客码</button>
+  </div>
+  <div id="codes-loading" role="status">正在读取门店地址…</div>
+  <div id="table-studio" hidden>
+   <section class="card table-editor">
+    <h2>桌号设置</h2>
+    <div class="hm-filter" role="group" aria-label="桌号生成方式">
+     <button data-table-mode="range" aria-pressed="true">批量连号</button>
+     <button data-table-mode="single" aria-pressed="false">单桌</button>
+     <button data-table-mode="list" aria-pressed="false">自定义</button>
+    </div>
+    <div id="table-range">
+     <div class="table-fields">
+      <label>前缀<input id="table-prefix" maxlength="11" placeholder="如 A" autocomplete="off"></label>
+      <label>起始号<input id="table-start" type="number" inputmode="numeric" min="0" max="99999" value="1"></label>
+      <label>桌数<input id="table-count" type="number" inputmode="numeric" min="1" max="100" value="8"></label>
+     </div>
+     <label class="table-pad"><input id="table-pad" type="checkbox" checked>个位数补零，如 01、02</label>
+    </div>
+    <label id="table-single" hidden>桌号<input id="table-number" maxlength="12" value="A01" autocomplete="off" placeholder="如 A01 或 梅厅"></label>
+    <label id="table-list" hidden>桌号清单<textarea id="table-names" rows="3" maxlength="1500" placeholder="桌号之间用逗号、空格或换行隔开">A01，A02，窗边，梅厅</textarea></label>
+    <p class="table-tip" id="table-format">每个桌号限 1–12 个中文、字母、数字、短横线或下划线，每批最多 100 桌。</p>
+    <p role="alert" id="table-error" hidden></p>
+    <div class="table-summary"><strong id="table-total" role="status"></strong><span>选桌预览</span></div>
+    <div id="table-choices" role="group" aria-label="预览桌号"></div>
+    <div class="table-network">
+     <label for="table-address">顾客访问地址</label>
+     <select id="table-address"></select>
+     <p id="table-help"></p>
+    </div>
+   </section>
+   <section class="table-preview">
+    <div id="table-preview-card">
+      <div id="table-graphic"></div>
+      <strong id="table-local" hidden>仅限本机预览</strong>
+    </div>
+    <div class="table-actions">
+     <a id="table-visit" class="btn" target="_blank" rel="noopener" data-glyph="external">打开菜单</a>
+     <button id="table-download" class="btn" data-glyph="download" disabled>下载桌牌</button>
+     <button id="table-print" class="btn" data-glyph="printer" disabled>打印本桌</button>
+    </div>
+    <div class="hm-url"><span id="table-url"></span><button id="table-link" aria-label="复制本桌点餐链接" data-glyph="copy" disabled></button></div>
+    <p>A4 纵向，每页 6 张，沿虚线裁切。可在打印窗口另存为 PDF。贴桌前请先用手机试扫。</p>
+   </section>
+  </div>
+  <div id="table-sheets" aria-hidden="true"></div>
+  <div class="codes-wrap" id="generic-codes" hidden>
+  <section class="card">
+  <h2>选择访问地址</h2><p id="help"></p><select id="address" aria-label="同网地址" hidden></select>
+  <div class="hm-url"><span id="url"></span><button id="link" aria-label="复制链接" data-glyph="copy"></button></div>
+  <a id="visit" class="btn" target="_blank" rel="noopener" href="/order.html">本机预览 ↗</a> <button class="btn" id="svg" disabled data-glyph="download">保存二维码</button>
+  </section>
+  <div id="placard"><div class="tx-brand"><span class="tx-stamp">陶</span>陶仙居</div><h2 id="qr-title">扫码点餐</h2><div id="code"></div><span id="qr-sub"></span></div>
+ </div>
+</section>
+</main>
+<dialog id="export-dialog"><h2>下载门店数据备份？</h2><p>文件包含完整的店主业务数据，下载后请妥善保管，请勿转发给无关人员。</p><div class="row"><button class="btn" id="abort">取消</button><button class="btn primary" id="export">确认下载</button></div></dialog>
+</body></html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>后厨与菜单 · 陶仙居</title>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/kitchen.css">
+<script defer src="/base.js"></script>
+<script defer src="/kitchen.js"></script>
+<link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
+<script src="/appearance.js"></script><link rel="stylesheet" href="/business.css"><script defer src="/qrcode.js"></script><script defer src="/business.js"></script></head>
+<body>
+<div id="shell"></div>
+<main id="kt">
+  <header class="kt-head">
+    <div class="kt-inline"><h1 id="kt-title">出餐看板</h1><span id="kt-status" aria-live="polite">同步中</span></div>
+    <div class="kt-tools">
+      <button type="button" class="btn tx-open" data-business>外卖与收款</button>
+      <button id="kt-audio" class="btn" aria-pressed="false"><i data-i="bell"></i><span>开启提示音</span></button>
+      <a class="btn" href="/order.html" target="_blank" rel="noopener">顾客点单<i data-i="external"></i></a>
+      <button type="button" id="kt-add" class="btn primary" hidden disabled><i data-i="plus"></i>新增菜品</button>
+    </div>
+  </header>
+  <nav class="kt-tabs" aria-label="门店操作">
+    <a href="#orders" id="kt-orders-link" data-view="orders">出餐看板<b id="kt-badge" hidden></b></a>
+    <a href="#menu" id="kt-menu-link" data-view="menu">菜单管理</a>
+    <a href="#history" data-view="history">历史订单</a>
+    <a href="#trash" data-view="trash"><i data-i="trash"></i>回收站 <b id="kt-bin-count" hidden></b></a>
+  </nav>
+  <div id="kt-offline" role="alert" hidden>连接中断，正在重试。恢复前请核对订单状态。</div>
+  <section id="kt-orders" aria-label="后厨订单">
+    <div class="kt-toolbar">
+      <div class="kt-segment" id="kt-stages" aria-label="筛选订单">
+       <button data-kind="" aria-pressed="true">全部</button><button data-kind="堂食">堂食</button><button data-kind="打包">打包</button><button type="button" aria-pressed="false" data-kind="外卖">外卖</button>
+      </div>
+      <span class="kt-sub" id="kt-order-count"></span>
+      <label class="kt-search"><i data-i="search"></i><input id="kt-order-q" type="search" placeholder="取餐号、桌号、菜名或备注" maxlength="50" aria-label="搜索订单"></label>
+    </div>
+    <section id="kt-prep" hidden></section>
+    <div id="kt-list"><p class="kt-sub">正在读取订单…</p></div>
+  </section>
+  <section id="kt-history" aria-label="历史订单" hidden>
+    <div class="kt-toolbar">
+       <div class="kt-history-dates">
+         <div class="kt-segment" role="group" aria-label="下单日期范围">
+           <button type="button" id="kt-today" aria-pressed="true">今日</button>
+           <button type="button" id="kt-all-days" aria-pressed="false">全部日期</button>
+         </div>
+         <input type="date" id="kt-day" aria-label="按下单日期筛选">
+       </div>
+       <label class="kt-search"><i data-i="search"></i><input type="search" id="kt-hq" placeholder="取餐号、桌号、菜名或取消原因" maxlength="50" aria-label="搜索历史"></label>
+       <select id="kt-state" aria-label="筛选订单状态"><option value="">全部状态</option><option value="3">已完成</option><option value="4">已取消</option></select>
+       <select id="kt-kind" aria-label="筛选就餐方式"><option value="">全部方式</option><option>堂食</option><option>打包</option><option value="外卖">外卖</option></select>
+       <button type="button" id="kt-clear-history" class="kt-link" title="清空搜索与筛选，回到今日">重置</button>
+    </div>
+    <div id="kt-archive"></div>
+    <div class="kt-pages"><span id="kt-hcount" role="status"></span>
+      <button class="btn" id="kt-prev">上一页</button><button class="btn" id="kt-next">下一页</button>
+    </div>
+  </section>
+  <section id="kt-menu" aria-label="菜单管理" hidden>
+    <div class="kt-toolbar">
+      <div class="kt-segment" id="kt-sale-filter"></div>
+      <label class="kt-search"><i data-i="search"></i><input id="kt-q" type="search" maxlength="60" placeholder="搜索菜名、配料或分类" aria-label="搜索菜品"></label>
+      <select id="kt-cat" aria-label="筛选分类"><option value="">全部分类</option></select>
+      <button class="btn" title="导出当前筛选菜品 CSV" id="kt-export"><i data-i="download"></i>导出</button>
+    </div>
+    <div class="kt-catalog">
+      <div class="kt-batchline">
+        <label class="kt-inline"><input id="kt-all" type="checkbox">全选</label>
+        <span id="kt-menu-count" class="kt-sub"></span>
+        <div class="kt-tools" id="kt-bulk"></div>
+      </div>
+      <div id="kt-dishes"></div>
+    </div>
+    <p class="kt-hint" id="kt-hint"></p>
+  </section>
+  <dialog id="kt-dialog" aria-labelledby="kt-dialog-title">
+    <form id="kt-form" autocomplete="off">
+      <header class="kt-modalhead"><h2 id="kt-dialog-title">新增菜品</h2><button type="button" id="kt-close" class="kt-icon" aria-label="关闭"><i data-i="x"></i></button></header>
+      <div class="kt-body">
+        <div class="kt-upload">
+          <div id="kt-preview"></div>
+          <div><div class="kt-inline"><button class="btn" id="kt-photo" type="button"><i data-i="camera"></i>选择图片</button>
+            <button id="kt-remove-img" type="button" class="kt-link">移除</button></div>
+            <p class="kt-sub">上传自有或获授权的实拍图<br>支持 JPG、PNG、WebP</p></div>
+          <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="kt-file">
+        </div>
+        <label>菜品名称<input id="kt-name" type="text" required maxlength="24" placeholder="如 葱油拌面"></label>
+        <div class="kt-fields">
+          <label>售价（元）<input id="kt-price" type="text" inputmode="decimal" required placeholder="0.00" maxlength="6"></label>
+          <label>分类<select id="kt-category" required aria-controls="kt-category-custom"></select></label>
+        </div>
+        <label id="kt-category-custom" hidden>新分类名称<input type="text" id="kt-category-name" required disabled maxlength="12" placeholder="输入 1 至 12 个字"></label>
+        <label>菜品介绍 <small>选填</small><textarea id="kt-note" maxlength="80" rows="2" placeholder="主要配料、口味和份量"></textarea></label>
+        <label class="kt-switch"><span>店主推荐<small>在售时置顶，最近推荐的菜显示在封面</small></span><input id="kt-featured" type="checkbox" role="switch"></label>
+        <label class="kt-switch"><span>标记售罄<small>保留在菜单，暂停接单</small></span><input id="kt-sold" type="checkbox" role="switch"></label>
+        <p class="kt-error" role="alert" id="kt-error"></p>
+      </div>
+      <footer class="kt-buttons"><button class="btn" type="button" id="kt-cancel">取消</button><button class="btn primary" type="submit" id="kt-save">保存并同步</button></footer>
+    </form>
+  </dialog>
+  <dialog id="kt-prompt" aria-labelledby="kt-prompt-title">
+    <form id="kt-prompt-form">
+      <header class="kt-modalhead"><h2 id="kt-prompt-title"></h2><button class="kt-icon" type="button" id="kt-pclose" aria-label="关闭"><i data-i="x"></i></button></header>
+      <div class="kt-body"><div id="kt-message"></div><div id="kt-extra"></div><div class="kt-error" role="alert" id="kt-perror"></div></div>
+      <footer class="kt-buttons"><button class="btn" type="button" id="kt-pcancel">返回</button><button class="btn primary" type="submit" id="kt-proceed">确认</button></footer>
+    </form>
+  </dialog>
+</main>
+<div id="kt-paper"></div>
+</body>
+</html>

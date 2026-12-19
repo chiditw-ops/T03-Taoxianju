@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>熟客经营 · 陶仙居</title>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/members.css">
+<script defer src="/base.js"></script>
+<script defer src="/members.js"></script>
+<link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
+<script src="/appearance.js"></script></head>
+<body>
+<div id="shell"></div>
+<main id="loyalty" class="mc-admin">
+  <header class="mc-tools mc-page">
+    <div><h1>熟客经营</h1><p class="mc-faint" id="mc-dates">会员消费与复购</p></div>
+    <div class="mc-row mc-page-controls">
+      <select id="mc-days" aria-label="统计区间"><option value="7">近 7 天</option><option selected value="30">近 30 天</option><option value="90">近 90 天</option></select>
+      <a class="btn primary mc-open" href="/join.html" target="_blank" rel="noopener"><span data-ic="external"></span>顾客端</a>
+    </div>
+  </header>
+  <section id="mc-summary" aria-live="polite">正在读取会员数据…</section>
+  <section class="mc-white mc-roster">
+    <div class="mc-tools">
+      <div class="mc-tabs" id="mc-groups">
+        <button data-group="active" aria-pressed="true">在用会员 <b id="mc-active">—</b></button>
+        <button data-group="archived" aria-pressed="false">已归档 <b id="mc-archived">—</b></button>
+      </div>
+      <div class="mc-row"><button type="button" id="mc-refresh" class="mc-action" aria-label="刷新名册" title="刷新名册"><span data-ic="refresh"></span></button><button id="mc-export" class="mc-action"><span data-ic="download"></span>导出筛选结果</button></div>
+    </div>
+    <div class="mc-tools mc-find">
+      <label class="mc-search"><span data-ic="search"></span><input id="mc-search" type="search" aria-label="按卡号或手机尾号查找" inputmode="numeric" maxlength="6" placeholder="卡号或手机后四位"></label>
+      <div class="mc-row">
+        <select id="mc-flt" aria-label="会员状态">
+          <option value="all">所有状态</option><option value="coupon">生日券可用</option><option value="repeat">已复购</option><option value="optin">已订阅</option><option value="none">本期未消费</option><option value="first">本期消费一次</option>
+        </select>
+        <select id="mc-label" aria-label="会员分组"><option value="all">所有分组</option></select>
+        <select id="mc-sort" aria-label="排序"><option value="recent">入会时间</option><option value="last">最近消费</option><option value="cash">实付从高到低</option><option value="visits">次数从高到低</option><option value="points">积分从高到低</option></select>
+      </div>
+    </div>
+    <div id="mc-list"></div>
+    <div id="mc-pages" class="mc-tools" hidden></div>
+  </section>
+  <p class="mc-definition mc-faint" id="mc-formula"></p>
+  <dialog id="mc-panel" aria-labelledby="mc-dialog-title"></dialog>
+</main>
+</body>
+</html>

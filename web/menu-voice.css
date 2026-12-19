@@ -1,0 +1,15 @@
+/* Match the menu's contrast, large-type mode and touch targets. */
+#askBox .menu-voice { margin: 1em 0 .5em; }
+#askBox .mv-row { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+#askBox .mv-row .btn { min-height: 48px; padding: 10px 13px; font-size: 1em; border-radius: 14px; }
+#askBox #mv-start { flex: 1 1 auto; color: #193d30; border: 1px solid #efc980; background: #ffe2ab; }
+#askBox #mv-start[aria-pressed=true] { color: white; background: var(--danger-fill); border-color: var(--danger-fill); }
+#askBox #mv-start:disabled { opacity: 1; background: var(--well); color: var(--muted); border-color:var(--line); }
+#askBox .menu-voice small { display:block; font-size:.86em; line-height:1.5; color:var(--muted); margin-top:8px; }
+#askBox #mv-status { color: var(--warn); font-weight: 600; }
+#askBox #mv-status:empty { display:none; }
+#askBox #answer .btn { padding-inline: 12px; }
+#askBox #mv-stop { color:var(--red); border-color:var(--warn-line); }
+@media (max-width: 380px) {
+ #shop.big #askBox .mv-row .btn { font-size: 17px; padding-inline: 9px; }
+}

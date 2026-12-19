@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>收支与备料 · 陶仙居</title>
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/ledger.css">
+<script defer src="/base.js"></script><script defer src="/ledger.js"></script><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
+<script src="/appearance.js"></script></head>
+<body><div id="shell"></div><main class="lg">
+<header class="lg-top">
+  <div class="lg-title"><h1>收支与备料</h1></div>
+  <div class="lg-tools"><div class="lg-period"><button id="lg-prev" aria-label="前一天">‹</button><input id="lg-date" type="date" min="2000-01-01" aria-label="记账日期"><button id="lg-next" aria-label="后一天">›</button></div>
+  <button class="btn primary" id="lg-add"><span data-ico="plus"></span>手动记账</button></div>
+</header>
+<div id="lg-error" class="lg-error" role="alert" hidden></div>
+<div id="lg-sync" hidden>
+ <span>完单自动入账，已记录的订单无需再口述或手记。</span>
+ <button class="lg-link" id="lg-pending" hidden></button>
+ <button class="lg-link" id="lg-skipped" hidden></button>
+ <button class="lg-link" id="lg-reload" aria-label="刷新账本"><span data-ico="refresh"></span>刷新</button>
+</div>
+<div class="lg-grid">
+<section class="lg-panel lg-totals">
+  <div class="lg-heading"><div class="lg-switch"><button id="lg-day" aria-pressed="true">日报</button><button id="lg-week" aria-pressed="false">周报</button></div><span id="lg-range"></span></div>
+  <div class="lg-balance-row"><div class="lg-tile"><small>收支结余</small><strong id="lg-balance">—</strong></div><div id="lg-numbers"></div></div>
+  <div class="lg-trend-title"><span>本周收支</span><small>点选日期查看当日</small></div>
+  <div id="lg-plot"></div>
+</section>
+<section class="lg-panel lg-write">
+  <div class="lg-heading"><h2>语音记账</h2><span id="lg-ready">本机识别</span></div>
+  <div class="lg-speech"><button type="button" id="lg-mic" aria-pressed="false" title="开始语音记账">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0 M12 18v4 M9 22h6"/></svg>
+  <span id="lg-voice">点击说话</span></button><div class="lg-wave" aria-hidden="true"></div>
+  <label class="lg-file" for="lg-wav">导入音频</label><input type="file" id="lg-wav" accept=".wav,.mp3,.m4a,audio/*" hidden></div>
+  <p id="lg-tip" aria-live="polite"></p>
+  <details class="lg-help"><summary>怎样说更容易识别？</summary>
+   <p>销售时报菜名、数量和单位，默认按当前菜单计价。采购时报总额或单价，例如「买了四斤生菜，每斤三元」。每笔分开说，核对后再入账。</p>
+   <p>开店电脑可使用本机麦克风。若离线听写未就绪，请按 README.md 的「离线语音」准备本机组件，重启服务后再试。也可以直接填写下方文字。</p>
+  </details>
+  <textarea id="lg-text" aria-label="口述内容" maxlength="360" placeholder="也可直接输入，比如「卖了八碗热干面，买了十斤猪肉花了一百六十元」"></textarea>
+  <div class="lg-heading"><span>按当日菜单核价</span><button class="btn primary" id="lg-parse">识别明细 <span data-ico="chevronRight"></span></button></div>
+</section>
+<section class="lg-panel lg-report">
+ <div class="lg-heading"><div class="lg-title"><h2>收支明细</h2><span id="lg-summary"></span></div>
+ <div class="lg-actions"><button id="lg-history" title="操作记录" aria-label="操作记录"><span data-ico="history"></span></button><button id="lg-trash" title="回收站" aria-label="回收站"><span data-ico="trash"></span><b id="lg-count" hidden></b></button><button class="lg-link" id="lg-export"><span data-ico="download"></span>导出</button></div></div>
+ <div class="lg-filter">
+  <label><span data-ico="search"></span><input id="lg-search" type="search" maxlength="80" placeholder="搜索品项或备注" aria-label="搜索流水"></label>
+  <select id="lg-kind" aria-label="按收支筛选"><option value="all">全部类型</option><option value="sale">销售收入</option><option value="buy">采购支出</option></select>
+ </div>
+ <div class="lg-line lg-head"><span>收支 / 品项</span><span>数量</span><span>金额</span><span>操作</span></div>
+ <div id="lg-lines"></div>
+ <div class="lg-heading lg-footline"><span id="lg-matched"></span><div><button id="lg-prevpage" aria-label="上一页">‹</button><span id="lg-page"></span><button id="lg-nextpage" aria-label="下一页">›</button></div></div>
+</section>
+<section class="lg-panel lg-stock">
+  <div class="lg-heading"><div class="lg-title"><h2>次日备料</h2><span id="lg-target"></span></div><button id="lg-inventory" class="lg-link">盘点库存</button></div>
+  <div class="lg-climate"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><label for="lg-weather">预计天气</label><select id="lg-weather"><option>晴</option><option>多云</option><option>小雨</option><option>大雨</option><option>高温</option><option>降温</option></select><span id="lg-factor"></span></div>
+  <p class="lg-note" id="lg-reason"></p>
+  <div class="lg-stockline lg-head"><span>食材 / 成品</span><span>现有</span><span>净需准备</span></div>
+  <div id="lg-needs"></div>
+  <details id="lg-details"><summary>查看销量依据与配方</summary><div id="lg-plan"></div></details>
+  <button class="btn" id="lg-orders"><span data-ico="download"></span>导出备料单</button>
+</section>
+</div>
+<p class="lg-note lg-footer">订单按完单日入账，取消单不计。关联的会员抵扣会更新原流水。请另行核对实际收款，未记录的房租、人工等费用不计入结余。</p>
+<dialog id="lg-dialog" aria-labelledby="lg-modal-title">
+ <div class="lg-heading lg-modal-top"><div><small id="lg-context"></small><h2 id="lg-modal-title"></h2></div><button id="lg-close" aria-label="关闭"><span data-ico="x"></span></button></div>
+ <div id="lg-modal-error" class="lg-error" role="alert" hidden></div>
+ <div id="lg-confirm" hidden>
+  <label class="lg-today">入账日期<input type="date" id="lg-post-date" min="2000-01-01"></label>
+  <div id="lg-compare" class="lg-compare" hidden><strong>两次听写的结果不同</strong>
+   <p id="lg-first"></p><p id="lg-second"></p>
+   <label><input type="checkbox" id="lg-verified">已核对菜名、数量和金额</label>
+  </div>
+  <div id="lg-issues" hidden></div><div id="lg-rows"></div><button id="lg-more" class="lg-link"><span data-ico="plus"></span>再加一笔</button>
+ </div>
+ <div id="lg-other"></div>
+ <div class="lg-heading lg-modal-foot"><button id="lg-cancel" class="btn">取消</button><button id="lg-save" class="btn primary">确认入账</button></div>
+</dialog>
+</main></body></html>

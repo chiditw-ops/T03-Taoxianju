@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>评价收件箱 · 陶仙居</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/reviews.css">
+<script defer src="/base.js"></script><script defer src="/reviews.js"></script><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
+<script src="/appearance.js"></script></head>
+<body><div id="shell"></div><main class="r19">
+<div class="ri-shell">
+<header class="ri-head">
+ <div class="ri-left"><h1>评价收件箱</h1></div>
+ <div class="ri-left ri-buttons">
+  <button id="export" class="btn"><i data-ico="download"></i>导出</button>
+  <button id="add" class="btn primary"><i data-ico="upload"></i>导入评价</button>
+ </div>
+</header>
+<div class="ri-intro"><span id="explain"></span><button class="ri-soft" id="refresh"><i data-ico="refresh"></i>刷新</button></div>
+<div id="alert19" role="status" aria-live="assertive" hidden></div>
+<section class="ri-stats" id="indicators" aria-label="筛选收件箱"></section>
+<div class="ri-work">
+<section class="ri-box ri-main" aria-label="评价列表">
+ <div class="ri-folders" id="tabs"></div>
+ <div class="ri-filter">
+  <label><i data-ico="search"></i><input id="search" type="search" aria-label="搜索订单号、评价、主题或回执" placeholder="订单号、评价、主题" maxlength="60"></label>
+  <select id="origin19" aria-label="按评价来源筛选"><option value="">全部来源</option><option value="点餐">点餐评价</option><option value="导入">外卖导入</option></select>
+  <select id="rating" aria-label="按分类筛选"><option value="">全部分类</option><option>差评</option><option>中评</option><option>好评</option></select>
+ </div>
+ <div class="ri-batch" id="batch"></div>
+ <div id="items"><div class="ri-empty">正在读取评价…</div></div>
+ <div id="pages"></div>
+</section>
+<section id="editor" class="ri-box ri-side" aria-label="回复工作区" tabindex="-1"></section>
+</div>
+</div>
+<dialog id="importer">
+ <header><h2>导入门店评价</h2><button class="ri-close" data-close aria-label="关闭"><i data-ico="x"></i></button></header>
+ <p>请从外卖平台复制已有评价。粘贴时每行一条，表格可包含「评价」和「星级」两列。</p>
+ <div class="ri-zone" id="zone"><input type="file" id="upload" accept=".csv,.tsv,.txt" hidden>
+  <button id="choose"><i data-ico="upload"></i>选择文件或拖放到此处</button><small id="filename">支持 CSV、TSV、TXT，最多 200 条</small>
+ </div>
+ <textarea rows="5" id="raw" aria-label="评价内容" placeholder="也可直接粘贴评价…" maxlength="80000"></textarea>
+ <div class="ri-between"><button class="ri-soft" id="template"><i data-ico="download"></i>下载空白表头</button><small id="count"></small></div>
+ <div class="ri-message">请先移除顾客姓名、电话和地址。同文同星会跳过，同文异星分开保留。若不填星级，已有同文就会跳过。</div>
+ <div class="ri-warn" role="alert"></div><footer><button data-close class="btn">取消</button><button class="btn primary" id="ingest">分类并导入</button></footer>
+</dialog>
+<dialog id="panel">
+ <header><h2 id="heading"></h2><button class="ri-close" data-close aria-label="关闭"><i data-ico="x"></i></button></header>
+ <div id="modal"></div><div class="ri-warn" role="alert"></div><footer id="foot"></footer>
+</dialog>
+</main></body></html>

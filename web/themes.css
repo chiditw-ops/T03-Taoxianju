@@ -1,0 +1,200 @@
+/* Color tokens shared by the shop, the guest menu and the member pages.
+   The default (jade, light) also drives print. Receipts and QR sheets never
+   inherit the screen's dark palette. Product photos and the design canvas
+   keep their own colors. */
+:root {
+  color-scheme: light;
+  --paper: #f4f6f3;
+  --guest-paper: #f8f6f0;
+  --guest-haze: #f7f0e1;
+  --surface: #fff;
+  --soft: #f2f5f3;
+  --well: #e8ede9;
+  --line: #dfe6e1;
+  --control-line: #c6d2ca;
+  --switch-off: #adbeb4;
+  --ink: #172e28;
+  --muted: #53665d;
+  --quiet-icon: #82988d;
+  --primary: #125343;
+  --on-primary: #fff;
+  --green: var(--primary);
+  --tint: #e4f1e9;
+  --tint-line: #abcdbb;
+  --hero: #103f34;
+  --hero-glow: #1c654f;
+  --rail-end: #0b3029;
+  --rail-active: #e3f2dd;
+  --chart: #218060;
+  --highlight: #71cbad;
+  --success: #166444;
+  --success-bg: #e4f3e9;
+  --red: #aa3a20;
+  --danger-fill: #b54023;
+  --danger-bg: #fff0e8;
+  --warn: #884112;
+  --warn-bg: #fff0de;
+  --warn-line: #edc79a;
+  --gold: #80500b;
+  --gold-bg: #fff3d7;
+  --info: #315f89;
+  --info-bg: #e8f1fa;
+  --purple: #674896;
+  --purple-bg: #f2ecfb;
+  --shadow: #0e2b261a;
+}
+@media screen {
+  :root[data-theme="blue"] {
+    --paper: #f2f5f9;
+    --guest-paper: #f6f8fc;
+    --ink: #172b43;
+    --muted: #526479;
+    --soft: #f2f5fa;
+    --well: #e7edf6;
+    --line: #dee5ef;
+    --control-line: #c2cfdf;
+    --primary: #21569e;
+    --tint: #e5efff;
+    --tint-line: #b0c9ec;
+    --hero: #14355e;
+    --hero-glow: #26578d;
+    --rail-end: #0d2344;
+    --rail-active: #dbeaff;
+    --chart: #306cba;
+    --highlight: #91bdff;
+  }
+  :root[data-theme="plum"] {
+    --paper: #f6f4f9;
+    --guest-paper: #faf7fc;
+    --ink: #30243b;
+    --muted: #685970;
+    --soft: #f6f3f8;
+    --well: #ece8f1;
+    --line: #e7e1eb;
+    --control-line: #d5c8de;
+    --primary: #6b428b;
+    --tint: #f1e7f9;
+    --tint-line: #d2b5e6;
+    --hero: #44295c;
+    --hero-glow: #71458c;
+    --rail-end: #311d44;
+    --rail-active: #f0defe;
+    --chart: #8556a4;
+    --highlight: #dbb6ff;
+  }
+  :root[data-theme="clay"] {
+    --paper: #f8f4f2;
+    --guest-paper: #fcf6f2;
+    --ink: #3c2823;
+    --muted: #74594f;
+    --soft: #f8f3f0;
+    --well: #efe6e1;
+    --line: #eaded9;
+    --control-line: #d9c6be;
+    --primary: #a1402e;
+    --tint: #fbe9e2;
+    --tint-line: #e4b5a3;
+    --hero: #5a291e;
+    --hero-glow: #8b4432;
+    --rail-end: #411c16;
+    --rail-active: #ffe5d7;
+    --chart: #b95437;
+    --highlight: #ffb199;
+  }
+  :root[data-theme="amber"] {
+    --paper: #f8f6f0;
+    --guest-paper: #fcf8ed;
+    --ink: #382d1c;
+    --muted: #6c604c;
+    --soft: #f8f5ed;
+    --well: #efeadd;
+    --line: #e9e2d3;
+    --control-line: #d6cdb6;
+    --primary: #86560b;
+    --tint: #fff1ca;
+    --tint-line: #dec589;
+    --hero: #533811;
+    --hero-glow: #755013;
+    --rail-end: #372408;
+    --rail-active: #ffe7a9;
+    --chart: #9f6a14;
+    --highlight: #ffd27d;
+  }
+  /* Separate foreground and fill tones keep light labels readable on
+     solid buttons, and lighter accents legible on dark panels. */
+  :root[data-mode="dark"] {
+    color-scheme: dark;
+    --paper: #111619;
+    --surface: #1b2226;
+    --guest-paper: var(--paper);
+    --guest-haze: var(--tint);
+    --soft: #252e32;
+    --well: #293438;
+    --line: #374348;
+    --control-line: #526066;
+    --switch-off: #667379;
+    --ink: #eff4f3;
+    --muted: #b5c2c6;
+    --quiet-icon: #93a5ab;
+    --primary: #166d56;
+    --green: #91e4c8;
+    --tint: #1e3d35;
+    --tint-line: #397361;
+    --chart: var(--highlight);
+    --success: #88e3b8;
+    --success-bg: #1c3c30;
+    --red: #ffac98;
+    --danger-fill: #ae402a;
+    --danger-bg: #442a25;
+    --warn: #ffbd88;
+    --warn-bg: #412f23;
+    --warn-line: #795337;
+    --gold: #ffcf7e;
+    --gold-bg: #3e331f;
+    --info: #9ecbff;
+    --info-bg: #1e344b;
+    --purple: #d5b7ff;
+    --purple-bg: #352a49;
+    --shadow: #0005;
+  }
+  :root[data-mode="dark"][data-theme="blue"] {
+    --primary: #265da9;
+    --green: #a4caff;
+    --tint: #1d3652;
+    --tint-line: #406997;
+  }
+  :root[data-mode="dark"][data-theme="plum"] {
+    --primary: #8051a0;
+    --green: #e1c2ff;
+    --tint: #3c2e4c;
+    --tint-line: #79518c;
+  }
+  :root[data-mode="dark"][data-theme="clay"] {
+    --primary: #aa452f;
+    --green: #ffb7a0;
+    --tint: #462c25;
+    --tint-line: #93553e;
+  }
+  :root[data-mode="dark"][data-theme="amber"] {
+    --primary: #88590d;
+    --green: #ffda8a;
+    --tint: #443418;
+    --tint-line: #83632c;
+  }
+  :root[data-mode="dark"] dialog {
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 80px #0007;
+  }
+  :root[data-mode="dark"] dialog::backdrop { background: #03080db3 }
+  :root[data-mode="dark"] #tx-rail { border-right: 1px solid #ffffff12 }
+  :root[data-mode="dark"] .tx-toast,
+  :root[data-mode="dark"] #bar { box-shadow: 0 8px 32px #0006, inset 0 0 0 1px #ffffff26 }
+  :root[data-mode="dark"] .btn:hover:not(:disabled) { filter: brightness(1.11) }
+  :root[data-mode="dark"] .pm-art { background: var(--well) }
+  :root[data-mode="dark"] .pm-type { color: var(--ink); background: var(--surface) }
+  :root[data-mode="dark"] #kt .kt-switch input:checked { outline: 1px solid var(--green) }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
+  :focus-visible { outline-color: var(--green) }
+  #tx-rail :focus-visible, .mc-ticket :focus-visible, .lg-totals :focus-visible,
+  #bar :focus-visible, #hero :focus-visible { outline-color: #ffdc99 }
+}

@@ -1,0 +1,13 @@
+/data/
+__pycache__/
+*.pyc
+*.sqlite*
+*.db
+.env
+.venv/
+.voice/
+voice-model/
+*.pem
+*.key
+*.pfx
+*.p12

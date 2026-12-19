@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>门店图文 · 陶仙居</title>
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/promo.css">
+<script defer src="/base.js"></script><script defer src="/studio-render.js"></script>
+<script defer src="/studio-zip.js"></script><script defer src="/studio-files.js"></script><script defer src="/promo.js"></script>
+<link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
+<script src="/appearance.js"></script></head><body><div id="shell"></div>
+<main id="pm">
+<header class="pm-top">
+ <div><h1>图文工作室</h1><p>制作店内印刷品和社交图文，保存后可随时修改。</p></div>
+ <div class="pm-actions">
+  <button class="btn" id="pm-manage">批量管理</button>
+  <button class="btn primary" id="pm-new">新建作品</button>
+ </div>
+</header>
+<section class="pm-tools" aria-label="筛选作品">
+ <nav id="pm-tabs" aria-label="作品类别"></nav>
+ <div class="pm-filters">
+  <label id="pm-search-wrap"><input id="pm-search" type="search" placeholder="搜索作品" aria-label="搜索作品" maxlength="60"></label>
+  <select aria-label="作品排序" id="pm-sort"><option value="recent">最近更新</option><option value="new">新建在前</option><option value="old">较早在前</option><option value="abc">按名称</option></select>
+  <button class="pm-icon" id="pm-refresh" aria-label="刷新作品" title="刷新作品"></button>
+ </div>
+</section>
+<div id="pm-warning" role="status" hidden></div>
+<div id="pm-batch" hidden></div>
+<div id="pm-status" aria-live="polite" hidden></div>
+<div id="pm-grid" aria-live="polite"><p>正在加载作品…</p></div>
+<div id="pm-more"></div>
+</main>
+<dialog id="pm-create" aria-labelledby="pm-create-title"></dialog>
+<dialog id="pm-window" aria-labelledby="pm-head"></dialog>
+<dialog id="pm-ask" aria-labelledby="pm-ask-title"></dialog>
+</body></html>
+

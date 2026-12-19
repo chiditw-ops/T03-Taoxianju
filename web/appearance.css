@@ -1,0 +1,150 @@
+/* Store identity and controls shared between desktop, small screens and guest pages. */
+.tx-brand .tx-stamp.tx-custom-logo,
+#logo-mark.tx-custom-logo {
+  background:#fff; padding:0; box-shadow:none; transform:none; border-radius:24%; overflow:hidden;
+}
+.tx-custom-logo img { display:block; width:100%; height:100%; object-fit:contain; min-width:0; min-height:0 }
+.tx-stamp.tx-custom-logo { grid-template:minmax(0,1fr)/minmax(0,1fr) }
+.tx-mode,#loyalty .tx-mode {
+  color:var(--green); margin:0; padding:0; width:40px; height:40px; flex:none;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  font:600 14px/1.3 var(--sans); letter-spacing:normal;
+  border-radius:50%; background:var(--surface); border:1px solid var(--control-line)
+}
+.tx-mode:hover,#loyalty .tx-mode:hover { background:var(--tint) }
+.tx-mode-label { display:none }
+#login .tx-mode,#loyalty .tx-mode { margin-left:auto }
+.tx-guest-tools { display:flex; gap:12px; align-items:center; margin-left:auto; flex:none }
+#shop .o-info { flex-wrap:wrap; row-gap:6px }
+#loyalty.mc-guest .mc-tools { flex-wrap:wrap }
+#loyalty.mc-guest #mc-big { margin-left:0 }
+@media(max-width:1020px) {
+  html:has(.tx-admin) { scroll-padding-bottom:86px }
+  #config :is(input,textarea,button) { scroll-margin-bottom:12px }
+}
+#tx-open { min-height:36px; padding:6px 11px 6px 14px; border-radius:10px; background:var(--success-bg); color:var(--success) }
+#tx-open.tx-offline { background:var(--warn-bg); color:var(--warn) }
+#tx-open:hover { box-shadow:inset 0 0 0 1px currentColor }
+#tx-open::after { content:''; width:5px; height:5px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); margin-left:2px }
+#tx-trade { width:min(420px,92vw); background:var(--surface); color:var(--ink) }
+#tx-trade-note { margin:10px 0 20px; line-height:1.75; font-size:15px; color:var(--muted) }
+#tx-trade-error:not(:empty) { margin-bottom:14px; color:var(--red) }
+#tx-trade .row { justify-content:flex-end }
+#tx-trade .btn { min-width:92px }
+#trade-card .tx-status { font-size:14px }
+#trade-action { width:100%; min-height:44px }
+#trade-action.trade-close { color:var(--red); border:1px solid var(--warn-line); background:var(--danger-bg) }
+#device-settings [data-tx-mode] { display:flex; align-items:center; padding:0; width:100%; font-weight:650; gap:10px; min-height:36px; font-size:17px }
+#device-settings .tx-icon { color:var(--green) }
+#device-settings p { margin:8px 0 0 }
+#device-settings i { flex:none; margin-left:auto; border-radius:20px; padding:3px; height:27px; width:46px; background:var(--switch-off) }
+#device-settings i::before { content:''; display:block; width:21px; height:21px; background:white; box-shadow:0 1px 3px #0002; border-radius:50%; transition:transform .18s }
+#device-settings [aria-pressed=true] i { background:var(--primary); outline:1px solid var(--green) }
+#device-settings [aria-pressed=true] i::before { transform:translateX(19px) }
+.brand-editor { display:flex; align-items:center; gap:18px; padding-top:20px }
+.brand-editor p,.theme-pick p { font-size:13px; color:var(--muted); margin-top:9px }
+.brand-tile { flex:none; display:grid; place-items:center; background:var(--soft); width:84px; height:84px; border-radius:19px; border:1px solid var(--line) }
+#logo-mark { width:54px; height:55px; font-size:35px; border-radius:15px; background-clip:padding-box }
+#logo-mark.tx-custom-logo { width:72px; height:72px; border-radius:14px }
+#reset-logo { color:var(--green); font-size:14px; padding:6px; font-weight:600 }
+#logo-error:not(:empty) { color:var(--red); margin:10px 0 0 }
+#config input[type=text],#config #branch { cursor:text }
+#config .hm-toggle { gap:14px }
+#config .hm-toggle .row { gap:22px }
+#config .hm-toggle label { display:flex; align-items:center; gap:4px; min-height:32px }
+#config-error:empty { margin:0 }
+#draft-badge { color:var(--warn); font-size:13px; font-weight:600 }
+.theme-pick { margin:18px 0; padding:0; border:0; min-width:0 }
+.theme-pick legend { padding:0; margin:0 0 10px; font-weight:650 }
+#theme-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px }
+#theme-options label { display:flex; position:relative; gap:9px; align-items:center; justify-content:center; padding:12px 2px;
+  background:var(--surface); border:1px solid var(--control-line); border-radius:11px; color:var(--ink); font-size:14px }
+#theme-options label:hover { background:var(--soft) }
+#theme-options label:has(input:checked) { background:var(--tint); border-color:var(--green); color:var(--green); font-weight:650; box-shadow:inset 0 0 0 1px var(--green) }
+#theme-options input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0 }
+#theme-options label:has(input:focus-visible) { outline:3px solid var(--green); outline-offset:3px }
+#theme-options i { border-radius:50%; width:25px; height:25px; display:grid; place-items:center; color:white; box-shadow:inset 0 0 0 1px #ffffff28 }
+#theme-options i svg { opacity:0; stroke-width:2.5 }
+#theme-options input:checked+i svg { opacity:1 }
+.choice-jade { background:#16705a }
+.choice-blue { background:#2864b9 }
+.choice-plum { background:#8456a7 }
+.choice-clay { background:#b24a37 }
+.choice-amber { background:#a56a0e }
+.form-footer { margin-top:18px }
+.form-footer #save { min-width:132px }
+@media(max-width:1180px) {
+  #theme-options label { flex-direction:column; padding:10px 2px; gap:4px; font-size:13px }
+  #theme-options { gap:6px }
+}
+@media(max-width:800px) {
+  #settings .hm-layout { grid-template-columns:minmax(0,1fr); gap:14px }
+  #settings .hm-safe { display:contents }
+  #trade-card { order:-2; display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:14px; align-items:center }
+  #trade-card .hm-title { justify-content:start; gap:17px; flex-wrap:wrap; row-gap:5px }
+  #trade-card p { margin:5px 0 0; font-size:13px }
+  #trade-action { grid-column:2; grid-row:1/3 }
+  #device-settings { order:-1 }
+  #device-settings p { margin-top:3px; font-size:13px }
+  #settings .form-footer .btn { flex:1 0 auto }
+}
+@media(max-width:700px) {
+  #tx-open { padding:6px 9px 6px 10px; gap:6px; min-height:34px }
+  .tx-tools { gap:6px }
+  .tx-path strong { white-space:nowrap }
+  #tx-search { padding:6px }
+  #tx-rail .tx-brand { gap:10px }
+}
+@media(max-width:480px) {
+  #settings .hm-head { gap:10px }
+  #settings .hm-head p { display:none }
+  .brand-editor { gap:12px; padding-top:14px }
+  .brand-editor .row { gap:4px }
+  .brand-editor p,.theme-pick p { font-size:12px; margin-top:7px }
+  #upload-logo { padding:8px 10px; min-height:38px }
+  #reset-logo { font-size:13px }
+  #theme-options { gap:5px }
+  #loyalty.mc-guest .mc-tools { gap:6px }
+}
+@media(max-width:420px) {
+  #tx-bell { display:none }
+  #trade-card { column-gap:10px }
+  #trade-card h2 { font-size:16px }
+  #trade-card .tx-status { font-size:13px }
+  #trade-card .hm-title { gap:14px }
+}
+@media(max-width:367px) {
+  #tx-open::after,.tx-top .tx-avatar { display:none }
+  #tx-menu { width:31px }
+  #tx-open { padding:5px 8px }
+  .tx-top { padding:0 10px }
+  #trade-card { display:block }
+  #trade-action { margin-top:12px }
+  .brand-tile { width:66px; height:66px }
+  #logo-mark.tx-custom-logo { width:58px; height:58px }
+  .brand-editor { gap:10px }
+  #loyalty.mc-guest .mc-tools .tx-brand { gap:4px; font-size:16px; letter-spacing:0 }
+  #loyalty.mc-guest .mc-tools .tx-stamp { width:29px; height:30px }
+}
+/* Show the action alongside the icon when it fits. Keep controls reachable
+   at small widths, including the large-text guest view. */
+@media screen {
+  #login .tx-mode { width:auto; border-radius:22px; padding:0 12px }
+  #login .tx-mode-label { display:inline }
+  :root[data-mode="dark"] .tx-mode { background:var(--soft) }
+  :root[data-mode="dark"] .tx-mode:hover { background:var(--tint) }
+  :root[data-mode="dark"] :is(input,textarea,select):focus-visible {
+    outline:2px solid var(--green); outline-offset:2px
+  }
+}
+@media screen and (min-width:500px) {
+  .tx-top .tx-mode,#loyalty.mc-guest .tx-mode,#shop .tx-guest-tools .tx-mode {
+    width:auto; padding:0 13px; border-radius:22px;
+  }
+  .tx-mode-label { display:inline }
+}
+@media screen and (max-width:365px) {
+  #shop .tx-guest-tools { gap:7px }
+  .tx-top .tx-tools { gap:4px }
+}
+@media print { .tx-mode,#loyalty .tx-mode,#device-settings { display:none } }

@@ -1,0 +1,96 @@
+.mc-public .mc-guest header{padding:16px 2px}
+#mc-big{margin-left:auto;min-height:40px;padding:5px 10px;border:1px solid var(--control-line);color:var(--green);border-radius:12px;font-weight:600;font-size:14px}
+#mc-big[aria-pressed=true]{background:var(--tint)}
+.mc-public .mc-reserved{border-radius:10px;background:var(--tint);color:var(--green);font-size:14px;padding:9px 12px}
+.mc-public .mc-balance div{min-width:0;overflow-wrap:anywhere}
+.mc-expiry{display:inline-block}
+.mc-public .mc-signin .mc-ticket {padding:19px 24px}
+.mc-signin .mc-ticket h1{font-size:clamp(29px,8vw,36px)}
+.mc-signin .mc-ticket p{margin:3px 0 0}
+.mc-signin .mc-ticket .mc-edition{display:none}
+.mc-signin .mc-ticket .mc-art{width:47%;right:-1%;max-width:198px}
+.mc-public .mc-apply{padding-top:14px}
+.mc-auth-tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:13px;background:var(--well);padding:4px;gap:4px}
+.mc-auth-tabs button{min-height:42px;border-radius:10px;color:var(--muted);font-weight:600;font-size:16px}
+.mc-auth-tabs button[aria-pressed=true]{background:var(--surface);box-shadow:0 2px 6px #21463315;color:var(--green)}
+.mc-public .mc-field{display:block;margin:15px 0 6px;color:var(--ink);font-size:14px;font-weight:600}
+.mc-public .mc-secret{position:relative}
+.mc-public .mc-secret input,.mc-public #mc-phone{
+  padding:11px 13px;width:100%;background:var(--surface);border:1px solid var(--control-line);border-radius:11px;height:48px;
+  font-size:16px;color:var(--ink);box-shadow:inset 0 1px 3px #12261e05
+}
+.mc-public .mc-secret input:not([type=checkbox]){padding-right:47px}
+.mc-public input::placeholder{color:var(--muted);font-size:14px}
+.mc-secret button{position:absolute;right:0;top:0;bottom:0;width:46px;color:var(--muted)}
+.mc-secret button[aria-pressed=true]{color:var(--green)}
+.mc-secret button[aria-pressed=true]::after{content:"";width:23px;height:2px;position:absolute;background:currentColor;left:12px;top:50%;rotate:-45deg}
+.mc-public .mc-bday{margin-top:16px;flex-wrap:wrap}
+.mc-bday label{font-size:14px;font-weight:600}
+.mc-bday small{font-weight:400;color:var(--muted)}
+.mc-public .mc-bday select{background:var(--surface)}
+.mc-public .mc-check{margin:16px 0}
+.mc-public .mc-check,.mc-public .mc-check span{font-size:14px}
+.mc-public .mc-check small{font-size:12.5px}
+.mc-public #mc-submit{margin-top:19px;width:100%;font-size:16px;border-radius:12px;min-height:50px}
+.mc-public .mc-auth-error:not([hidden])+#mc-submit,.mc-public .mc-network+#mc-submit,.mc-public .mc-check~#mc-submit{margin-top:10px}
+.mc-public .mc-network{margin:12px 0 0;color:var(--warn);font-size:13px}
+.mc-public .mc-private{margin-top:11px;font-size:12.5px;text-align:center;color:var(--muted)}
+.mc-public .mc-form-hint{margin-top:10px;font-size:14px}
+.mc-public .mc-auth-error{margin-top:12px;color:var(--red);background:var(--danger-bg);padding:9px 12px;border-radius:10px;font-size:14px}
+.mc-public .mc-perks .mc-benefit{margin:0}
+.mc-public .mc-perks .mc-benefit+.mc-benefit{margin-top:14px}
+.mc-public .mc-perks .mc-benefit i{flex:none}
+.mc-public .mc-old{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.mc-public .mc-old button{white-space:nowrap;flex:none}
+.mc-public .mc-old button.mc-link{margin:auto}
+.mc-public .mc-old p{margin-top:5px}
+.mc-public .mc-profile{padding:4px 4px 0;margin-top:6px;font-size:14px;flex-wrap:wrap}
+.mc-public .mc-profile span{font-weight:600;display:flex;align-items:center;gap:8px}
+.mc-public .mc-profile button{color:var(--muted)}
+.mc-public .mc-profile+.mc-balance{margin-top:3px}
+.mc-public .mc-settings{flex-wrap:wrap;gap:6px}
+.mc-public .mc-settings button{padding:9px 8px}
+.mc-public .mc-balance+p.mc-faint{margin:9px 8px}
+.mc-public .mc-secret button:hover{background:var(--soft);border-radius:10px}
+.mc-public [aria-busy=true]{opacity:.65}
+@media(max-width:370px){
+  .mc-public .mc-guest header{padding:10px 3px}
+  .mc-public .mc-signin .mc-ticket{padding:17px 19px}
+  .mc-public .mc-settings button{padding:8px 4px}
+  .mc-public #mc-panel{padding:17px}
+  .mc-public .mc-old{flex-wrap:wrap}
+  .mc-public .mc-old div,.mc-public .mc-old button{width:100%}
+  .mc-public .mc-signin .mc-ticket p{font-size:13px}
+  .mc-public input::placeholder{font-size:13px}
+  .mc-public .mc-auth-tabs button{font-size:15px}
+  .mc-public .mc-private{text-align:left}
+}
+@media(min-width:960px) and (min-height:660px){
+  .mc-public .mc-guest:has(.mc-signin){max-width:930px;padding:clamp(12px,5.5vh,57px) 14px 20px}
+  .mc-public .mc-signin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:16px 24px}
+  .mc-public .mc-signin .mc-ticket{min-height:222px;padding:31px 34px;display:flex;flex-direction:column;justify-content:center}
+  .mc-public .mc-signin .mc-ticket .mc-art{width:56%;max-width:250px;right:-1%}
+  .mc-public .mc-signin .mc-ticket h1{font-size:41px}
+  .mc-public .mc-signin .mc-ticket .mc-edition{display:block;margin-top:26px}
+  .mc-public .mc-signin .mc-white{margin-top:0;padding:26px}
+  .mc-public .mc-signin .mc-apply{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;justify-content:center}
+  .mc-public .mc-signin .mc-perks{grid-column:1;grid-row:2}
+  .mc-public .mc-signin .mc-auth-tabs{margin-bottom:6px}
+}
+#loyalty.mc-large{font-size:18px}
+#loyalty.mc-large :is(.mc-check span,.mc-benefit strong,.mc-field,.mc-bday label,.mc-birth select,.mc-link,.btn,.mc-auth-tabs button,.mc-coupon h3,.mc-secret input,#mc-phone,#mc-submit,header a){font-size:18px}
+#loyalty.mc-large :is(.mc-faint,p,.mc-profile,footer,.mc-badge,.mc-balance small,.mc-check small,.mc-edition,#mc-big,#mc-sure){font-size:16px}
+#loyalty.mc-large input::placeholder{font-size:16px}
+#loyalty.mc-large :is(.mc-tools,.mc-settings,.mc-coupon){flex-wrap:wrap}
+#loyalty.mc-large .mc-coupon>div:nth-child(2){flex:1;min-width:150px}
+#loyalty.mc-large .mc-coupon .mc-badge{margin-left:auto}
+#loyalty.mc-large .mc-birth select{min-height:44px}
+@media(max-width:379px){
+  #loyalty.mc-guest header{gap:7px}
+  #loyalty.mc-guest header .tx-brand{font-size:18px;gap:6px}
+  #loyalty.mc-guest header a{gap:4px}
+  #mc-big{padding:5px 7px}
+  #loyalty.mc-large .mc-ticket .mc-art{width:47%;right:-3%}
+  #loyalty.mc-large .mc-ticket .mc-edition{font-size:14px}
+  #loyalty.mc-large .mc-ticket p{max-width:60%}
+}

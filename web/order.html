@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>陶仙居 · 自助点餐</title>
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/order.css"><link rel="stylesheet" href="/menu-voice.css">
+<script defer src="/base.js"></script><script defer src="/menu-voice.js"></script><script defer src="/order.js"></script>
+<link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/appearance.css">
+<script src="/appearance.js"></script></head>
+<body><main id="shop">
+<header><div class="tx-brand"><span class="tx-stamp">陶</span>陶仙居</div><div class="o-actions"><button id="large">大字版</button><button id="records">我的订单</button><a id="member-entry" href="/join.html">会员登录</a></div></header>
+<div class="o-info"><span id="branch"></span><strong class="table-label" id="table" hidden></strong><div class="tx-guest-tools"><span id="sync" role="status">正在加载</span><button type="button" class="tx-mode" data-tx-mode aria-label="深色模式"></button></div></div>
+<p id="notice" hidden></p><div id="recent" hidden></div>
+<section id="hero"></section>
+<div class="o-sticky">
+ <div class="o-tools"><div class="modes"><button data-mode="堂食" aria-pressed="true">堂食</button><button data-mode="打包" aria-pressed="false">打包</button></div><button id="assistant">问菜单</button><button id="find" aria-label="搜索菜品"></button></div>
+ <div id="filter" hidden><input type="search" id="search" aria-label="菜品搜索" placeholder="搜索菜名、配料或分类"><button id="reset">取消</button></div>
+ <nav id="cats" aria-label="菜品分类"></nav>
+</div>
+<section id="dishes"><p>正在读取菜单…</p></section><p class="foot">如有过敏或忌口，请先向店员核对食材。<br>餐品以门店实际供应为准。</p>
+<div id="bar"><button id="basket" disabled><i id="bag"></i><span><small id="totalQty" aria-live="polite">还没选餐</small><strong id="sum">¥0</strong></span></button><button disabled id="checkout">核对订单　→</button></div>
+<dialog id="askBox" aria-labelledby="askTitle">
+ <button class="x" aria-label="关闭">×</button><h2 id="askTitle">想吃点什么？</h2>
+ <p>可以问价格、口味，或说说几个人吃、预算多少。</p>
+ <form id="ask"><input aria-label="问菜单" id="query" maxlength="110" placeholder="比如，20 元怎么搭配"><button type="submit" class="btn primary">问一问</button></form>
+ <div id="prompts"><button>招牌推荐</button><button>10 元以内</button><button>想吃清淡的</button><button>想喝饮品</button></div>
+ <label id="cloud-opt" hidden><input type="checkbox" id="cloud"> 让 AI 帮我挑搭配<small>仅发送公开菜品和问题类别</small></label>
+ <div id="answer" aria-live="polite" hidden></div>
+</dialog>
+<dialog id="history" aria-label="我的订单"><button class="x" aria-label="关闭">×</button><h2>我的订单</h2><p id="history-hint">可查看本浏览器的订单、评价和店主回复。</p><div id="myOrders"></div><button id="older" hidden class="btn full">更早的订单</button></dialog>
+<dialog id="details" aria-label="菜品详情"><button class="x" aria-label="关闭">×</button><div id="detail"></div></dialog>
+<dialog id="confirm" aria-label="核对订单"><button class="x" aria-label="关闭">×</button><h2>核对订单</h2><div id="lines"></div>
+ <div class="o-side"><button id="empty">清空选餐</button><span id="order-total"></span></div>
+ <div class="modes"><button data-mode="堂食" aria-pressed="true">堂食</button><button data-mode="打包" aria-pressed="false">打包</button></div>
+ <div id="table-confirm" class="table-label" hidden></div>
+ <section id="benefits" aria-label="会员优惠"></section>
+ <label>口味备注<input id="note" maxlength="40" placeholder="选填，例如少葱、酱分开"></label>
+ <p id="warn" role="alert"></p><p class="muted">订单直达后厨，请到店付款。</p><button id="send" class="btn red full">确认下单</button>
+</dialog>
+<dialog id="receipt" aria-label="订单详情"><div id="result" aria-live="polite"></div><button class="btn primary full" id="back">返回菜单</button></dialog>
+<dialog id="feedback" aria-labelledby="rate-title">
+ <button class="x" aria-label="关闭">×</button><h2 id="rate-title">评价这笔订单</h2><p id="rate-meta"></p>
+ <form id="rate-form">
+  <div class="rating" role="group" aria-label="选择星级"></div><b id="rate-label" role="status">请点亮星星评分</b>
+  <label for="rate-text">想对店主说的话<span>选填</span></label>
+  <textarea id="rate-text" rows="4" maxlength="300" placeholder="说说菜品口味、出餐或服务吧"></textarea>
+  <p class="rating-note">这条评价将直接发给本店。请勿填写联系方式等隐私信息。</p>
+  <p id="rate-error" role="alert"></p>
+  <button type="submit" class="btn primary full" id="rate-send">提交评价</button>
+ </form>
+</dialog>
+</main></body></html>
