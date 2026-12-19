@@ -6,7 +6,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit,unquote,quote
-import shop, ledger, reviews, members, ai, qr, media, promo, overview
+import shop, ledger, reviews, members, ai, qr, media, promo, overview, dish_images
 import tempfile,subprocess
 import narrator,menu_voice,menu_ai
 import member_auth, member_orders
@@ -216,7 +216,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Origin') and self.headers.get('Origin')!=('https://' if self.external else 'http://')+self.host: raise PermissionError('请在本站操作。')
         if self.headers.get_content_type()!='application/json':return self.fail(415,'只接受 JSON。')
         length=int(self.headers.get('Content-Length','0'))
-        if not 0<length<=(3650000 if p=='/api/media/upload' and self.owner else 2097152):return self.fail(413,'文件过大，请缩小后重试。')
+        max_body=3650000 if p=='/api/media/upload' and self.owner else 8192 if p=='/api/media/generate' else 2097152
+        if not 0<length<=max_body:return self.fail(413,'文件过大，请缩小后重试。')
         body=json.loads(self.rfile.read(length).decode('utf-8'))
         if type(body)!=dict: raise ValueError('需要 JSON 对象。')
         if p=='/api/login':
@@ -242,6 +243,17 @@ class Handler(BaseHTTPRequestHandler):
         key=seg[2]
         public=key in ('shop','join')
         if not public and not self.owner: raise PermissionError()
+        if p in ('/api/media/generate','/api/media/upload'):
+            # Never hold a SQLite transaction while waiting for a provider or rendering.
+            if p.endswith('/generate'):
+                jpeg=dish_images.generate(body)
+                prepared=(media.media_key(jpeg),jpeg,True)
+            else:
+                prepared=media.prepare_upload(body)
+            if SESSIONS.get(self.sid,0)<=time.monotonic():raise PermissionError()
+            with closing(connect()) as db,db:
+                result=media.save(db,*prepared)
+            return self.send(result)
         if p.startswith('/api/business/'):return self.business(p,body)
         if p=='/api/backup':
             if not self.loop or body.get('confirm') is not True:raise PermissionError('仅可在开店电脑上确认导出。')
@@ -367,6 +379,8 @@ def main():
     home='http://127.0.0.1:'+str(srv.server_port)+'/'
     print('\n  陶仙居  /  T03\n\n  店主入口  '+home+'\n  本次店主码  '+PIN+'\n  请保留本窗口，按 Ctrl+C 关闭。\n',flush=True)
     for ip in srv.addrs:print('  同网顾客  http://%s:%s/order.html'%(ip,srv.server_port),flush=True)
+    if srv.remote:
+        for ip in srv.addrs:print('  同网店主  http://%s:%s/kitchen.html#menu'%(ip,srv.server_port),flush=True)
     if args.open:webbrowser.open(home)
     try:srv.serve_forever()
     except KeyboardInterrupt:pass

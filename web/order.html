@@ -11,7 +11,16 @@
 <header><div class="tx-brand"><span class="tx-stamp">陶</span>陶仙居</div><div class="o-actions"><button id="large">大字版</button><button id="records">我的订单</button><a id="member-entry" href="/join.html">会员登录</a></div></header>
 <div class="o-info"><span id="branch"></span><strong class="table-label" id="table" hidden></strong><div class="tx-guest-tools"><span id="sync" role="status">正在加载</span><button type="button" class="tx-mode" data-tx-mode aria-label="深色模式"></button></div></div>
 <p id="notice" hidden></p><div id="recent" hidden></div>
-<section id="hero"></section>
+<section id="hero" hidden aria-label="今日菜单">
+ <button type="button" id="hero-dish"></button>
+ <div id="hero-controls" role="group" aria-label="推荐菜轮播控制" hidden>
+  <button type="button" id="hero-prev" aria-label="上一道推荐菜"></button>
+  <span id="hero-index" aria-hidden="true"></span>
+  <button type="button" id="hero-next" aria-label="下一道推荐菜"></button>
+  <button type="button" id="hero-toggle" aria-label="暂停轮播"></button>
+ </div>
+ <span id="hero-status" role="status" aria-atomic="true"></span>
+</section>
 <div class="o-sticky">
  <div class="o-tools"><div class="modes"><button data-mode="堂食" aria-pressed="true">堂食</button><button data-mode="打包" aria-pressed="false">打包</button></div><button id="assistant">问菜单</button><button id="find" aria-label="搜索菜品"></button></div>
  <div id="filter" hidden><input type="search" id="search" aria-label="菜品搜索" placeholder="搜索菜名、配料或分类"><button id="reset">取消</button></div>

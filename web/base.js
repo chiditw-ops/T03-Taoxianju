@@ -2,11 +2,11 @@
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(n){return (n/100).toFixed(2).replace(/\.00$/,'')}
 async function api(path,body={}){
- const c=new AbortController(),timer=setTimeout(()=>c.abort(),path.endsWith('/voice')?55000:path.endsWith('/polish')?22000:16000);
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),path==='/api/media/generate'?450000:path.endsWith('/voice')?55000:path.endsWith('/polish')?22000:16000);
  try{
   let r,a;
   try{r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal})}
-  catch{throw Error('连接中断，请检查开店电脑和网络。')}
+  catch{throw Error(path==='/api/media/generate'?'生图连接中断或等待超时，请先核对图片额度。':'连接中断，请检查开店电脑和网络。')}
   try{a=await r.json()}catch{throw Error('服务响应异常，请稍后重试。')}
   if(!r.ok){
    if(r.status===401&&!/^\/api\/(login|join|shop)\b/.test(path)&&location.pathname!='/login.html')location.replace('/login.html?to='+encodeURIComponent(location.pathname+location.hash));
@@ -77,7 +77,8 @@ const txAIPhotos=new Set();
 function dishPhoto(key,aiPhoto=false){
  const url=imageUrl(key);
  if(!url)return '<div class="tx-photo tx-off">'+icon('bowl',30)+'</div>';
- return '<div class="tx-photo"><img alt="" src="'+url+'">'+(key.startsWith('img_')&&!aiPhoto&&!txAIPhotos.has(key)?'':'<span>AI 生成</span>')+'</div>'
+ const isAI=!key.startsWith('img_')||aiPhoto||txAIPhotos.has(key);
+ return '<div class="tx-photo"><img alt="'+(isAI?'AI 生成菜图':'')+'" src="'+url+'">'+(isAI?'<span aria-hidden="true">AI 生成</span>':'')+'</div>'
 }
 async function uploadImage(file,withInfo=false,maxEdge=2400){
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>18*1024*1024)throw Error('请选用 18 MB 以内的 JPG、PNG 或 WebP。');

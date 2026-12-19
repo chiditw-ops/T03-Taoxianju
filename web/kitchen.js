@@ -258,7 +258,14 @@
   function displayed(){
     const query=norm($('q').value),category=$('cat').value;
     return allDishes().filter(m=>(!query||norm(m.name+' '+m.category+' '+m.note).includes(query))&&
-      (!category||category===m.category)&&(inBin()||availability===''||m.sold===Number(availability)));
+      (!category||category===m.category)&&(inBin()||availability===''||
+        (availability==='featured'?m.featured:m.sold===Number(availability))));
+  }
+  function featureButton(m){
+    if(inBin())return m.featured?pill('推荐','recommend'):'';
+    const label=m.featured?'取消推荐':'推荐';
+    return `<button class="kt-feature" type="button" data-feature="${m.id}" aria-pressed="${!!m.featured}"
+      aria-label="${label}${esc(m.name)}" title="${label}">${svg('star',15)}${m.featured?'已推荐':'推荐'}</button>`;
   }
   function renderMenu(){
     if(seen===null){
@@ -276,8 +283,12 @@
     const rows=displayed();
     for(const [key,rev] of chosen)if(!rows.some(m=>m.id===key&&m.rev===rev))chosen.delete(key);
     const sold=menu.filter(m=>m.sold).length;
+    const featured=menu.filter(m=>m.featured),live=featured.filter(m=>!m.sold).length;
+    $('feature-count').textContent=featured.length+' 道 · 在售 '+live+' 道';
+    $('feature-hint').textContent=live>1?'首页轮播 '+live+' 道，售罄自动暂停':live?'再推荐一道在售菜即可轮播':
+      featured.length?'推荐菜均已售罄，恢复供应后自动展示':'点亮星标，或勾选多道菜批量推荐';
     $('sale-filter').hidden=trash;
-    $('sale-filter').innerHTML=[['','全部',menu.length],['0','在售',menu.length-sold],['1','售罄',sold]].map(([filter,title,total])=>
+    $('sale-filter').innerHTML=[['','全部',menu.length],['0','在售',menu.length-sold],['1','售罄',sold],['featured','推荐',featured.length]].map(([filter,title,total])=>
       `<button data-available="${filter}" aria-pressed="${filter===availability}">${title} <span>${total}</span></button>`).join('');
     $('hint').textContent=trash?'恢复会保留原售价和售罄状态。永久删除仅移除菜品，历史订单保留交易时的明细。':'调整显示顺序会同步到点单页。删除后移至回收站，已下单的顾客保留原价。';
     $('dishes').innerHTML=rows.length?rows.map((m,i)=>{
@@ -285,7 +296,7 @@
       return `<article class="kt-dish ${m.sold?'kt-sold':''} ${mark?'kt-selected':''}">
       <label class="kt-pick"><input aria-label="选择${esc(m.name)}" type="checkbox" data-select="${m.id}" ${mark?'checked':''}></label>
       <div class="kt-photo">${dishPhoto(m.photo,m.aiPhoto)}</div>
-      <div class="kt-info"><div class="kt-inline"><strong>${esc(m.name)}</strong>${m.featured?pill('推荐','recommend'):''}${pill(m.category,'category')}</div>
+      <div class="kt-info"><div class="kt-inline"><strong>${esc(m.name)}</strong>${featureButton(m)}${pill(m.category,'category')}</div>
        <p>${trash?'删除于 '+esc(m.deleted_at):esc(m.note||'暂未填写介绍')}</p></div>
       <div class="kt-cost"><b>${cost(m.price)}</b>${pill(m.sold?'售罄':'在售',m.sold?'cancelled':'green')}</div>
       <div class="kt-edits">
@@ -312,9 +323,13 @@
     $('all').disabled=!rows.length;
     $('export').disabled=!rows.length;
     $('menu-count').textContent=chosen.size?'已选 '+chosen.size+' 道':'共 '+rows.length+' 道菜';
+    $('feature-summary').hidden=inBin()||!!chosen.size||seen===null;
+    const selected=rows.filter(m=>chosen.has(m.id));
+    const featureActions=(selected.some(m=>!m.featured)?'<button data-action="feature">'+svg('star',16)+'批量推荐</button>':'')+
+      (selected.some(m=>m.featured)?'<button data-action="unfeature">取消推荐</button>':'');
     $('bulk').innerHTML=chosen.size?(inBin()?
       '<button data-action="restore">批量恢复</button><button data-action="purge" class="kt-danger">永久删除</button>':
-      '<button data-action="category">更改分类</button><button data-action="available">恢复供应</button><button data-action="sold">批量售罄</button><button data-action="delete" class="kt-danger">批量删除</button>'):'';
+      featureActions+'<button data-action="category">更改分类</button><button data-action="available">恢复供应</button><button data-action="sold">批量售罄</button><button data-action="delete" class="kt-danger">批量删除</button>'):'';
     $('dishes').querySelectorAll('[data-select]').forEach(c=>{
       c.checked=chosen.has(+c.dataset.select);
       c.closest('.kt-dish').classList.toggle('kt-selected',c.checked);
@@ -349,6 +364,8 @@
     if(!selected.length||busy||$('prompt').open)return;
     const n=selected.length;
     const copy={
+      feature:['设为店主推荐','在售菜品将出现在顾客首页。最新推荐优先展示，同批按菜单顺序轮播。售罄时暂停展示。','确认推荐','已设为推荐'],
+      unfeature:['取消店主推荐','所选菜品会退出首页推荐，仍保留在菜单中。','确认取消推荐','已取消推荐'],
       delete:['删除菜品','顾客将无法再点这些菜，已提交的订单不受影响。您可稍后在回收站恢复。','确认删除','已移至回收站'],
       restore:['恢复菜品','菜品将按原价和售罄状态回到菜单。','确认恢复','已恢复'],
       purge:['永久删除','此操作无法撤回。历史订单不受影响。请在下方输入“永久删除”。','确认永久删除','已永久删除'],
@@ -394,8 +411,10 @@
     const d=b.dataset;
     if(d.clear){availability='';$('q').value='';$('cat').value='';chosen.clear();renderMenu();return}
     if(d.new)return openDish();
-    const m=allDishes().find(m=>m.id===Number(d.edit||d.toggle||d.copy||d.delete||d.restore||d.purge||d.move));
+    const m=allDishes().find(m=>m.id===Number(d.edit||d.toggle||d.copy||d.delete||d.restore||d.purge||d.move||d.feature));
     if(!m)return;
+    if(d.feature)return commit(m.featured?'unfeature':'feature',{items:ids([m])},
+      m.name+(m.featured?' 已取消推荐':m.sold?' 已推荐，恢复供应后展示':' 已加入店主推荐'),b);
     if(d.edit)return openDish(m);
     if(d.copy)return openDish({...m,id:0,name:(m.name.slice(0,21)+' 副本'),featured:0});
     if(d.move){
@@ -418,39 +437,187 @@
     link.download=(inBin()?'回收站':'在店菜单')+'.csv';link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),3000);
   };
-  function preview(key){
-    editing.photo=key;
-    $('preview').innerHTML=dishPhoto(key,editing.aiPhoto);
-    $('remove-img').hidden=key==='plain';
+  let priorImage=null;
+  function preview(key,ai=false){
+    editing.photo=key;editing.aiPhoto=!!ai;
+    $('preview').innerHTML=dishPhoto(key,ai);
+    $('preview').disabled=$('remove-img').hidden=key==='plain';
+    $('undo').hidden=!priorImage;
+  }
+  function showAI(open){
+    $('ai-panel').hidden=!open;
+    $('ai').setAttribute('aria-expanded',String(open));
+    if(open)$('ai-panel').scrollIntoView({block:'nearest'});
+  }
+  function mediaNote(message='',error=''){
+    $('media-status').textContent=message;
+    $('media-error').textContent=error;
+    if(error)$('media-error').scrollIntoView({block:'nearest'});
+  }
+  function finishPicture(){
+    if(!pictureBusy)return;
+    for(const el of pictureBusy.locked)el.disabled=false;
+    $('stop').hidden=true;
+    $('preview').removeAttribute('aria-busy');
+    pictureBusy=false;
+  }
+  async function runPicture(source,produce){
+    if(!editing||busy||pictureBusy)return;
+    const ai=source==='ai';
+    const ids=['photo','camera','ai','generate','ai-hide','ai-prompt','save','remove-img','undo'];
+    if(ai)ids.push('name','note','category','category-name');
+    const request={locked:ids.map($).filter(el=>!el.disabled)};
+    pictureBusy=request;
+    for(const el of request.locked)el.disabled=true;
+    $('error').textContent='';$('stop').hidden=!ai;
+    $('preview').setAttribute('aria-busy','true');
+    mediaNote(ai?'正在生成菜图，关闭窗口将放弃结果。':'正在上传图片…');
+    try{
+      const image=await produce();
+      if(pictureBusy!==request)return;
+      if(!imageUrl(image.key)||(ai&&image.knownAI!==true))throw Error('未取得有效图片，请重试。');
+      // 图片可读后才替换原图。关闭编辑窗口或停止等待后，旧请求不能覆盖其他菜品。
+      const probe=new Image();probe.src=imageUrl(image.key);
+      try{await probe.decode()}catch{throw Error('图片未能加载，请检查网络后重试。')}
+      if(pictureBusy!==request)return;
+      if(editing.photo!==image.key)priorImage=editing.photo==='plain'?null:{key:editing.photo,ai:editing.aiPhoto};
+      preview(image.key,image.knownAI);
+      showAI(false);
+      mediaNote(ai?'已加「AI 生成」水印，点图核对后再保存。':'图片已就绪，点图可放大。');
+      $('preview').scrollIntoView({block:'nearest'});
+    }catch(e){
+      if(pictureBusy===request)mediaNote('',e.message||'图片处理失败，请重试。');
+    }finally{if(pictureBusy===request)finishPicture()}
   }
   function openDish(m){
+    if(busy||$('dialog').open)return;
+    finishPicture();priorImage=null;
     editing=m?{...m}:{id:0,name:'',category:$('cat').value||'主食',note:'',sold:0,photo:'plain',featured:0};
     $('dialog-title').textContent=editing.id?'编辑菜品':'新增菜品';
     $('name').value=editing.name;
     $('price').value=editing.price?(editing.price/100).toFixed(2):'';
     setupCategory('category',editing.category);
     $('note').value=editing.note;$('sold').checked=!!editing.sold;$('featured').checked=!!editing.featured;
-    $('error').textContent='';$('file').value='';preview(editing.photo);
+    $('error').textContent='';$('file').value=$('capture').value=$('ai-prompt').value='';
+    mediaNote();showAI(false);preview(editing.photo,editing.aiPhoto);
     $('dialog').showModal();$('dialog').scrollTop=0;
     if(!m&&window.innerWidth>720)$('name').focus()
   }
   $('add').onclick=()=>openDish();
-  $('cancel').onclick=$('close').onclick=()=>{if(!busy&&!pictureBusy)$('dialog').close()};
-  $('dialog').oncancel=e=>{if(busy||pictureBusy)e.preventDefault()};
+  $('cancel').onclick=$('close').onclick=()=>{
+    if(busy)return;
+    finishPicture();editing=null;$('dialog').close();
+  };
+  $('dialog').oncancel=e=>{e.preventDefault();$('cancel').click()};
+  $('dialog').onclose=()=>{
+    if($('dialog').open)return;
+    finishPicture();editing=null;
+  };
+  $('stop').onclick=()=>{
+    finishPicture();mediaNote('已停止等待。模型可能仍在生成并消耗额度。');
+  };
+  $('undo').onclick=()=>{
+    if(!priorImage||busy||pictureBusy)return;
+    const old=priorImage;priorImage=null;preview(old.key,old.ai);mediaNote('已恢复上张图片。');
+  };
+  $('preview').onclick=()=>{
+    $('zoom-image').innerHTML=dishPhoto(editing.photo,editing.aiPhoto);
+    $('zoom').showModal();
+  };
+  $('zoom-close').onclick=()=>$('zoom').close();
+  $('zoom').onclose=()=>$('zoom-image').replaceChildren();
   $('photo').onclick=()=>$('file').click();
-  $('remove-img').onclick=()=>{editing.aiPhoto=false;preview('plain')};
-  $('file').onchange=async e=>{
-    const file=e.target.files[0];if(!file||pictureBusy||busy)return;
-    const setBusy=on=>{
-      pictureBusy=on;for(const key of ['save','photo','remove-img'])$(key).disabled=on;
-      $('photo').innerHTML=svg('camera')+(on?'上传中…':'选择图片');
-    };
+  $('remove-img').onclick=()=>{
+    priorImage={key:editing.photo,ai:editing.aiPhoto};preview('plain');mediaNote('图片将在保存后移除。');
+  };
+  $('file').onchange=$('capture').onchange=e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(file)runPicture('upload',()=>uploadImage(file,true));
+  };
+  $('ai').onclick=()=>showAI($('ai-panel').hidden);
+  $('ai-hide').onclick=()=>showAI(false);
+  $('generate').onclick=()=>{
+    const name=$('name').value.trim();
+    if(!name){$('name').value='';$('name').reportValidity();return}
+    const category=readCategory('category');if(!category)return;
+    const note=$('note').value.trim(),prompt=$('ai-prompt').value.trim();
+    runPicture('ai',()=>api('/api/media/generate',{name,category,note,prompt}));
+  };
+
+  // 手机优先系统后摄，局域网 HTTP 也可使用原生拍照。电脑在本机或 HTTPS 调用摄像头。
+  const camera=$('camera-dialog'),video=$('video'),shot=$('shot');
+  let stream=null,cameraSession=0;
+  function releaseCamera(){
+    ++cameraSession;
+    if(stream)for(const track of stream.getTracks())track.stop();
+    stream=null;video.srcObject=null;video.hidden=true;
+    video.onloadeddata=null;video.onerror=null;
+  }
+  function cameraState(state,message){
+    $('camera-status').textContent=message;
+    video.hidden=state!=='live';shot.hidden=state!=='still';
+    $('shutter').hidden=state==='still'||state==='error';
+    $('shutter').disabled=state!=='live';
+    $('retake').hidden=$('use-shot').hidden=state!=='still';
+    $('camera-file').hidden=state!=='error';
+  }
+  function cameraFailure(message){
+    releaseCamera();cameraState('error',message);
+  }
+  async function startCamera(){
+    releaseCamera();
+    const session=cameraSession;
+    cameraState('loading','请允许浏览器使用摄像头。');
+    if(!navigator.mediaDevices?.getUserMedia){
+      return cameraFailure('请在开店电脑本机或 HTTPS 页面拍照，也可以直接选图。');
+    }
     try{
-      setBusy(true);$('error').textContent='';
-      const uploaded=await uploadImage(file,true);
-      editing.aiPhoto=uploaded.knownAI;preview(uploaded.key);
-    }catch(e){$('error').textContent=e.message}
-    finally{setBusy(false);$('file').value=''}
+      const device=await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false
+      });
+      if(session!==cameraSession||!camera.open){device.getTracks().forEach(t=>t.stop());return}
+      stream=device;
+      const lost=()=>{if(session===cameraSession)cameraFailure('摄像头连接中断，请重新打开或选择图片。')};
+      device.getVideoTracks().forEach(t=>t.onended=lost);
+      video.onerror=lost;
+      video.onloadeddata=()=>{if(session===cameraSession)cameraState('live','将菜品放在画面中央，再按拍摄。')};
+      video.srcObject=device;await video.play();
+    }catch(e){
+      if(session!==cameraSession)return;
+      cameraFailure(e.name==='NotAllowedError'?'未获得摄像头权限。请在浏览器中允许拍照，或选择已有图片。':
+        '找不到可用的摄像头，请检查设备是否连接或被占用。');
+    }
+  }
+  $('camera').onclick=()=>{
+    if(busy||pictureBusy)return;
+    if(navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||
+      (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+      $('capture').click();return;
+    }
+    camera.showModal();startCamera();
+  };
+  function closeCamera(){
+    releaseCamera();shot.width=shot.height=0;camera.close();
+  }
+  $('camera-close').onclick=$('camera-back').onclick=closeCamera;
+  camera.oncancel=e=>{e.preventDefault();closeCamera()};
+  camera.onclose=()=>{if(!camera.open)releaseCamera()};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&camera.open&&!$('shutter').hidden)closeCamera()});
+  window.addEventListener('pagehide',()=>{if(camera.open)closeCamera()});
+  $('camera-file').onclick=()=>{closeCamera();$('file').click()};
+  $('retake').onclick=startCamera;
+  $('shutter').onclick=()=>{
+    if(!stream||!video.videoWidth||!video.videoHeight)return;
+    try{
+      const scale=Math.min(1,2400/Math.max(video.videoWidth,video.videoHeight));
+      shot.width=Math.round(video.videoWidth*scale);shot.height=Math.round(video.videoHeight*scale);
+      shot.getContext('2d').drawImage(video,0,0,shot.width,shot.height);
+      releaseCamera();cameraState('still','请核对照片，确认后上传。');
+    }catch{cameraFailure('无法读取摄像头画面，请重新打开或直接选图。')}
+  };
+  $('use-shot').onclick=()=>{
+    const file=new Promise((resolve,reject)=>shot.toBlob(blob=>blob?resolve(blob):reject(Error('照片读取失败，请重拍。')),'image/jpeg',.95));
+    closeCamera();runPicture('camera',async()=>uploadImage(await file,true));
   };
   $('form').onsubmit=e=>{
     e.preventDefault();

@@ -70,6 +70,10 @@
       <div class="kt-batchline">
         <label class="kt-inline"><input id="kt-all" type="checkbox">全选</label>
         <span id="kt-menu-count" class="kt-sub"></span>
+        <div id="kt-feature-summary" hidden>
+          <strong><i data-i="star"></i>店主推荐 <span id="kt-feature-count"></span></strong>
+          <span class="kt-sub" id="kt-feature-hint"></span>
+        </div>
         <div class="kt-tools" id="kt-bulk"></div>
       </div>
       <div id="kt-dishes"></div>
@@ -80,13 +84,6 @@
     <form id="kt-form" autocomplete="off">
       <header class="kt-modalhead"><h2 id="kt-dialog-title">新增菜品</h2><button type="button" id="kt-close" class="kt-icon" aria-label="关闭"><i data-i="x"></i></button></header>
       <div class="kt-body">
-        <div class="kt-upload">
-          <div id="kt-preview"></div>
-          <div><div class="kt-inline"><button class="btn" id="kt-photo" type="button"><i data-i="camera"></i>选择图片</button>
-            <button id="kt-remove-img" type="button" class="kt-link">移除</button></div>
-            <p class="kt-sub">上传自有或获授权的实拍图<br>支持 JPG、PNG、WebP</p></div>
-          <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="kt-file">
-        </div>
         <label>菜品名称<input id="kt-name" type="text" required maxlength="24" placeholder="如 葱油拌面"></label>
         <div class="kt-fields">
           <label>售价（元）<input id="kt-price" type="text" inputmode="decimal" required placeholder="0.00" maxlength="6"></label>
@@ -94,12 +91,60 @@
         </div>
         <label id="kt-category-custom" hidden>新分类名称<input type="text" id="kt-category-name" required disabled maxlength="12" placeholder="输入 1 至 12 个字"></label>
         <label>菜品介绍 <small>选填</small><textarea id="kt-note" maxlength="80" rows="2" placeholder="主要配料、口味和份量"></textarea></label>
-        <label class="kt-switch"><span>店主推荐<small>在售时置顶，最近推荐的菜显示在封面</small></span><input id="kt-featured" type="checkbox" role="switch"></label>
+        <section class="kt-media" aria-label="菜品图片">
+          <div class="kt-upload">
+            <button type="button" id="kt-preview" aria-label="放大查看菜品图片" aria-haspopup="dialog"></button>
+            <div class="kt-media-actions">
+              <div class="kt-media-title">菜品图片<button id="kt-remove-img" type="button" class="kt-link">移除</button></div>
+              <div class="kt-photo-tools">
+                <button class="btn" id="kt-photo" type="button"><i data-i="image"></i>选图</button>
+                <button class="btn" id="kt-camera" type="button"><i data-i="camera"></i>拍照</button>
+                <button class="btn" id="kt-ai" type="button" aria-expanded="false" aria-controls="kt-ai-panel"><i data-i="sparkles"></i>AI 生成</button>
+              </div>
+              <small>JPG、PNG、WebP，最大 18 MB</small>
+            </div>
+            <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="kt-file">
+            <input type="file" accept="image/*" capture="environment" hidden id="kt-capture">
+          </div>
+          <div id="kt-ai-panel" hidden>
+            <label>摆盘和拍摄要求 <small>选填</small><textarea id="kt-ai-prompt" maxlength="300" rows="2" placeholder="如 白瓷碗，浅色木桌，45 度侧拍"></textarea></label>
+            <p class="kt-sub">将菜名、分类、介绍和拍摄要求发给图像模型，消耗生图额度。成图含「AI 生成」水印，请核对实物后发布。</p>
+            <div class="kt-inline">
+              <button type="button" class="kt-link" id="kt-ai-hide">收起</button>
+              <button type="button" class="btn primary" id="kt-generate"><i data-i="sparkles"></i>生成菜图</button>
+            </div>
+          </div>
+          <div class="kt-inline"><p id="kt-media-status" role="status"></p>
+            <button type="button" class="kt-link" id="kt-stop" hidden>停止等待</button>
+            <button type="button" class="kt-link" id="kt-undo" hidden>恢复上张</button>
+          </div>
+          <p class="kt-error" id="kt-media-error" role="alert"></p>
+        </section>
+        <label class="kt-switch"><span>店主推荐<small>可推荐多道菜，在售时首页轮播</small></span><input id="kt-featured" type="checkbox" role="switch"></label>
         <label class="kt-switch"><span>标记售罄<small>保留在菜单，暂停接单</small></span><input id="kt-sold" type="checkbox" role="switch"></label>
         <p class="kt-error" role="alert" id="kt-error"></p>
       </div>
       <footer class="kt-buttons"><button class="btn" type="button" id="kt-cancel">取消</button><button class="btn primary" type="submit" id="kt-save">保存并同步</button></footer>
     </form>
+  </dialog>
+  <dialog id="kt-camera-dialog" aria-labelledby="kt-camera-title">
+    <header class="kt-modalhead"><h2 id="kt-camera-title">拍摄菜品</h2><button type="button" id="kt-camera-close" class="kt-icon" aria-label="关闭相机"><i data-i="x"></i></button></header>
+    <div class="kt-camera-body">
+      <video id="kt-video" muted playsinline autoplay hidden></video>
+      <canvas id="kt-shot" hidden aria-label="照片预览"></canvas>
+      <p id="kt-camera-status" role="status"></p>
+    </div>
+    <footer class="kt-buttons">
+      <button type="button" class="btn" id="kt-camera-back">取消</button>
+      <button type="button" class="btn" id="kt-retake" hidden>重拍</button>
+      <button type="button" class="btn primary" id="kt-shutter" disabled><i data-i="camera"></i>拍摄</button>
+      <button type="button" class="btn primary" id="kt-use-shot" hidden>使用照片</button>
+      <button type="button" class="btn primary" id="kt-camera-file" hidden>选择图片</button>
+    </footer>
+  </dialog>
+  <dialog id="kt-zoom" aria-label="核对菜品图片">
+    <header class="kt-modalhead"><h2>菜品图片</h2><button type="button" id="kt-zoom-close" class="kt-icon" aria-label="关闭预览"><i data-i="x"></i></button></header>
+    <div id="kt-zoom-image"></div>
   </dialog>
   <dialog id="kt-prompt" aria-labelledby="kt-prompt-title">
     <form id="kt-prompt-form">

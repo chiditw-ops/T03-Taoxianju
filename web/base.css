@@ -5,6 +5,16 @@ main{max-width:1440px;width:calc(100% - 64px);margin:28px auto 70px}
 dialog{background:var(--surface);border:none;border-radius:21px;padding:24px;max-width:min(560px,93vw);color:var(--ink);max-height:92vh;max-height:92dvh;box-shadow:0 30px 70px var(--shadow)}dialog::backdrop{background:#081e1a80;backdrop-filter:blur(4px)}body:has(dialog[open]){overflow:hidden}.tx-toast{position:fixed;bottom:max(12vh,86px);left:50%;transform:translateX(-50%);background:var(--hero-glow);color:#fff;z-index:10000;padding:13px 22px;max-width:90%;border-radius:14px;box-shadow:0 8px 24px #102e2730;width:max-content;pointer-events:none}.tx-icon{display:inline-block;vertical-align:middle;flex:none}
 .tx-brand{display:flex;align-items:center;gap:12px;font:800 24px/1 var(--serif);letter-spacing:2px;color:var(--green);white-space:nowrap}.tx-stamp{border-radius:11px 9px 12px 8px;background:#c44726;color:white;width:39px;height:40px;display:inline-grid;place-items:center;padding:0 0 2px 2px;box-shadow:inset 0 0 0 3px #c44726,inset 0 0 0 4px #fff5dbba;font:700 26px/1 KaiTi,STKaiti,serif;transform:rotate(-3deg);letter-spacing:1px;flex:none}
 .tx-photo{position:relative;width:100%;height:100%;overflow:hidden;display:block;border-radius:inherit}.tx-photo img{display:block;width:100%;height:100%;object-fit:cover}.tx-photo>span:not(.tx-stamp){position:absolute;right:5px;bottom:5px;background:#101910ac;color:white;font-size:10px;font-weight:400;letter-spacing:0;line-height:1.5;padding:1px 5px;border-radius:4px}.tx-off{background:var(--soft);display:grid;place-items:center;color:var(--muted)}
+/* A single legible corner label in cropped/small views. Full-size images already carry it. */
+#kt #kt-zoom-image .tx-photo>span:not(.tx-stamp){display:none}
+#kt .tx-photo>span:not(.tx-stamp),#shop .tx-photo>span:not(.tx-stamp),#special .tx-photo>span:not(.tx-stamp){
+ display:flex;align-items:center;justify-content:center;white-space:nowrap;right:0;bottom:0;
+ min-width:18%;min-height:7.5%;background:#162521;color:#fff;
+ padding:2px 9px 3px 6px;line-height:1.4;border-radius:7px 0 0 0;font-weight:500
+}
+#shop .o-food .tx-photo>span:not(.tx-stamp),#shop .o-preview .tx-photo>span:not(.tx-stamp){
+ font-size:12px;padding:4px 14px 5px 9px;min-width:clamp(56px,18%,88px);border-radius:10px 0 0 0
+}
 .tx-admin{padding-left:var(--rail);min-height:100vh}#shell{font:14px/1.5 var(--sans);color:var(--ink)}#tx-rail{position:fixed;top:0;bottom:0;left:0;width:var(--rail);display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff35 transparent;z-index:460;background:linear-gradient(170deg,var(--hero),var(--rail-end));color:#ffffffea;padding:26px 15px 17px}
 .tx-brandline,.tx-store,.tx-top,.tx-tools,.tx-path,.tx-line,#tx-search,#tx-suggestions a,#tx-rail nav a,.tx-end>*{display:flex;align-items:center;gap:12px}
 .tx-brandline{padding-left:10px;justify-content:space-between}.tx-brandline .tx-brand{color:#fff4df;font-size:25px;letter-spacing:.1em}

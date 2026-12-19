@@ -105,7 +105,120 @@ $('bag').innerHTML=icon('bag',24);$('find').innerHTML=icon('search',20);$('assis
 const chosen=()=>menu.filter(m=>cart[m.id]),items=()=>chosen().map(m=>({id:m.id,price:m.price,rev:m.rev,qty:cart[m.id]}));
 const count=()=>chosen().reduce((s,m)=>s+cart[m.id],0),total=()=>chosen().reduce((s,m)=>s+m.price*cart[m.id],0);
 const byId=id=>menu.find(m=>m.id===+id);
-const best=()=>menu.find(m=>m.featured&&!m.sold)||menu.find(m=>!m.sold);
+// Keep the active dish, the timer and the already-loaded pictures across menu polls.
+const renderHero=(()=>{
+ const root=$('hero'),dish=$('hero-dish'),controls=$('hero-controls'),toggle=$('hero-toggle');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let rows=[],index=0,key='',timer,paused=reduced.matches,inView=true,start=null,swiped=false;
+ const slides=new Map();
+ function schedule(){
+  clearTimeout(timer);
+  if(rows.length<2||paused||document.hidden||!inView||start)return;
+  timer=setTimeout(()=>{
+   if(document.querySelector('dialog[open]'))schedule();
+   else step(1,false)
+  },5000)
+ }
+ function setPaused(value){
+  paused=value;
+  toggle.title=paused?'播放轮播':'暂停轮播';
+  toggle.setAttribute('aria-label',toggle.title);
+  toggle.innerHTML=icon(paused?'play':'pause',17);
+  schedule()
+ }
+ function slide(m){
+  if(slides.has(m.id))return slides.get(m.id);
+  const el=document.createElement('div');
+  el.className='o-slide';
+  el.innerHTML='<div class="o-food">'+dishPhoto(m.photo,m.aiPhoto)+'</div><div class="o-title"><small>'+icon('star',15)+(m.featured?'店主推荐':'今日菜单')+'</small><h1>'+esc(m.name)+'</h1><span>'+cash(m.price)+' '+icon('arrowRight',17)+'</span></div>';
+  slides.set(m.id,el);
+  return el
+ }
+ function show(direction=0,manual=false){
+  const m=rows[index],active=slide(m),previous=dish.firstElementChild;
+  const label=(rows.length>1?'第 '+(index+1)+' 道，共 '+rows.length+' 道，':'')+m.name+'，'+cash(m.price)+(active.querySelector('.tx-photo>span')?'，AI 生成图片':'');
+  dish.dataset.detail=m.id;
+  dish.setAttribute('aria-label','查看菜品，'+label);
+  $('hero-index').textContent=(index+1)+' / '+rows.length;
+  $('hero-status').textContent=manual?label:'';
+  // Rapid taps can reverse an animation while the outgoing card is still on screen.
+  for(const el of dish.children)for(const motion of el.getAnimations?.()||[])motion.cancel();
+  active.removeAttribute('aria-hidden');
+  dish.replaceChildren(active);
+  if(direction&&!reduced.matches&&active.animate&&previous&&previous!==active){
+   const timing={duration:370,easing:'cubic-bezier(.22,.75,.24,1)'};
+   previous.setAttribute('aria-hidden','true');
+   dish.append(previous);
+   active.animate([{transform:'translateX('+direction*100+'%)'},{transform:'translateX(0)'}],timing);
+   const out=previous.animate([{transform:'translateX(0)'},{transform:'translateX('+direction*-100+'%)'}],{...timing,fill:'forwards'});
+   out.onfinish=()=>{if(previous.hasAttribute('aria-hidden'))previous.remove();out.cancel()}
+  }
+  schedule()
+ }
+ function step(direction,manual=true){
+  if(rows.length<2)return;
+  index=(index+direction+rows.length)%rows.length;
+  show(direction,manual)
+ }
+ $('hero-prev').innerHTML=icon('chevronLeft',20);
+ $('hero-next').innerHTML=icon('chevronRight',20);
+ $('hero-prev').onclick=()=>step(-1);
+ $('hero-next').onclick=()=>step(1);
+ toggle.onclick=()=>setPaused(!paused);
+ root.onkeydown=e=>{
+  if(rows.length<2||!['ArrowLeft','ArrowRight'].includes(e.key)||e.ctrlKey||e.metaKey||e.altKey)return;
+  e.preventDefault();
+  step(e.key==='ArrowRight'?1:-1)
+ };
+ root.addEventListener('focusin',e=>{
+  if(!root.contains(e.relatedTarget)&&e.target.matches(':focus-visible')&&rows.length>1)setPaused(true)
+ });
+ dish.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  swiped=false;
+  if(rows.length<2)return;
+  start={id:e.pointerId,x:e.clientX,y:e.clientY};
+  clearTimeout(timer);
+  dish.setPointerCapture(e.pointerId)
+ };
+ dish.onpointerup=e=>{
+  if(!start||e.pointerId!==start.id)return;
+  const dx=e.clientX-start.x,dy=e.clientY-start.y;
+  start=null;
+  swiped=Math.abs(dx)>32&&Math.abs(dx)>1.3*Math.abs(dy);
+  if(swiped)step(dx<0?1:-1);
+  else schedule()
+ };
+ dish.onlostpointercapture=dish.onpointercancel=e=>{
+  if(start&&start.id===e.pointerId){start=null;schedule()}
+ };
+ dish.onclick=e=>{if(swiped&&e.detail){e.stopPropagation();swiped=false}};
+ document.addEventListener('visibilitychange',schedule);
+ if('IntersectionObserver' in window){
+  new IntersectionObserver(entries=>{inView=entries[entries.length-1].isIntersecting;schedule()}).observe(root)
+ }
+ reduced.addEventListener?.('change',e=>{if(e.matches)setPaused(true)});
+ setPaused(paused);
+ return featured=>{
+  const next=featured.length?featured:menu.filter(m=>!m.sold).slice(0,1);
+  const signature=JSON.stringify(next.map(m=>[m.id,m.name,m.price,m.photo,m.aiPhoto,m.featured]));
+  if(signature===key)return;
+  key=signature;
+  const current=rows[index]?.id;
+  // A fresh promotion leads immediately. Edits to other dishes keep our place.
+  index=next[0]?.id===rows[0]?.id?Math.max(0,next.findIndex(m=>m.id===current)):0;
+  rows=next;
+  slides.clear();
+  if(start){start=null;swiped=true}
+  root.hidden=!rows.length;
+  root.setAttribute('aria-label',featured.length?'店主推荐':'今日菜单');
+  controls.hidden=rows.length<2;
+  if(controls.hidden)root.removeAttribute('aria-roledescription');
+  else root.setAttribute('aria-roledescription','轮播');
+  if(rows.length)show();
+  else{clearTimeout(timer);dish.replaceChildren();delete dish.dataset.detail;$('hero-status').textContent=''}
+ }
+})();
 function counter(m){
  if(m.sold||!store.open)return '<span class="o-sold">'+(m.sold?'已售罄':'已闭店')+'</span>';
  const n=cart[m.id]||0;
@@ -116,17 +229,13 @@ function line(m){
 }
 const categoryKey=name=>/^[@*]/.test(name)?'@'+name:name;
 function render(){
- const star=best(),cats=[...new Set(menu.map(m=>m.category))];const featured=menu.filter(m=>m.featured&&!m.sold);
+ const cats=[...new Set(menu.map(m=>m.category))];const featured=menu.filter(m=>m.featured&&!m.sold);
  if(cat==='*'&&!featured.length||cat&&!['@','*'].includes(cat)&&!cats.some(k=>categoryKey(k)===cat))cat='';
  $('cloud-opt').hidden=!store.cloud;
  if(!store.cloud)$('cloud').checked=false;
  $('branch').textContent=store.branch||'陶仙居';$('notice').hidden=!!store.open&&!store.notice;
  $('notice').textContent=(store.open?'':'现已闭店，可查看进度和评价已有订单。')+(store.notice||'');
- const hero=star?star.id+':'+star.rev+':'+star.photo+':'+star.featured:'';
- if($('hero').dataset.key!==hero){
- $('hero').dataset.key=hero;$('hero').hidden=!star;
- $('hero').innerHTML=star?'<button data-detail="'+star.id+'"><div class="o-food">'+dishPhoto(star.photo,star.aiPhoto)+'</div><div class="o-title"><small>'+icon('star',15)+'　'+(star.featured?'店主推荐':'今日菜单')+'</small><h1>'+esc(star.name)+'</h1><span>'+cash(star.price)+' '+icon('arrowRight',17)+'</span></div></button>':''
- }
+ renderHero(featured);
  if(!store.dine)mode='打包';if(!store.pack)mode='堂食';
  document.querySelectorAll('.modes button[data-mode]').forEach(el=>{el.disabled=el.dataset.mode==='堂食'?!store.dine:!store.pack;el.setAttribute('aria-pressed',String(el.dataset.mode===mode))});
  const dineHere=mode==='堂食'&&tableNo&&!tableError;

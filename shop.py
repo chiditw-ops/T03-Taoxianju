@@ -52,7 +52,10 @@ def init(db):
                            [(*dish,i+1) for i,dish in enumerate(DISHES)])
         elif 'featured' not in before:
             db.execute('ALTER TABLE menu ADD COLUMN featured INTEGER NOT NULL DEFAULT 0')
-        if 'featured' not in before:
+        if not before:
+            # Only a brand-new menu receives initial picks. Never change an existing owner's selection.
+            db.execute("UPDATE menu SET featured=1 WHERE photo IN ('hero','noodle','beef')")
+        elif 'featured' not in before:
             db.execute("UPDATE menu SET featured=1 WHERE name='鱼籽炸酱面'")
         if 'feature_rank' not in before:
             db.execute('ALTER TABLE menu ADD COLUMN feature_rank INTEGER NOT NULL DEFAULT 0')
@@ -75,9 +78,11 @@ def init(db):
     finally:
         db.execute('RELEASE menu_setup')
 
-def menu(db):
+def menu(db,*,trash=False):
     import media
-    rows = [dict(x) for x in db.execute('SELECT * FROM menu WHERE deleted=0 ORDER BY position,id')]
+    query = ('SELECT * FROM menu WHERE deleted=1 ORDER BY deleted_at DESC,id DESC' if trash else
+             'SELECT * FROM menu WHERE deleted=0 ORDER BY position,id')
+    rows = [dict(x) for x in db.execute(query)]
     for item in rows:
         if item['photo'].startswith('img_'):
             item['aiPhoto'] = bool(media.known_ai(db, item['photo']))
@@ -158,6 +163,14 @@ def catalog(db,b,action):
     elif action in ('sold','available'):
         sql='UPDATE menu SET sold=?,rev=rev+1 WHERE id=?'
         params=(int(action=='sold'),)
+    elif action in ('feature','unfeature'):
+        # 新的一批共用一个排序值，并按菜单位置排列。已推荐的菜保留原位置和版本。
+        featured=int(action=='feature')
+        changed=[k for k,row in selected.items() if row['featured']!=featured]
+        rank=db.execute('SELECT coalesce(max(feature_rank),0)+1 FROM menu').fetchone()[0] if featured else 0
+        db.executemany('UPDATE menu SET featured=?,feature_rank=?,rev=rev+1 WHERE id=?',
+                       [(featured,rank,k) for k in changed])
+        return {'saved':True,'count':len(changed)}
     elif action=='category':
         sql='UPDATE menu SET category=?,rev=rev+1 WHERE id=?'
         params=(category_name(b.get('category')),)
@@ -520,7 +533,7 @@ def handle(db,path,b,user):
     if path=='/api/kitchen/list':
         r=db.execute('SELECT * FROM orders WHERE stage<3 UNION ALL SELECT * FROM orders WHERE stage>=3 AND id IN (SELECT id FROM orders ORDER BY id DESC LIMIT 40) ORDER BY id DESC')
         return {'today':now()[:10],'menu':menu(db),'orders':[show(x) for x in r],
-                'trash':[dict(x) for x in db.execute('SELECT * FROM menu WHERE deleted=1 ORDER BY deleted_at DESC,id DESC')]}
+                'trash':menu(db,trash=True)}
     if path=='/api/kitchen/history':return history(db,b)
     if path=='/api/kitchen/next':
         stage=integer(b.get('stage'),2,0)
