@@ -1,0 +1,25 @@
+name: Restore verified T03 source history
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/restore-t03.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'chiditw-ops/T03-Taoxianju' && github.actor == 'chiditw-ops'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+      - name: Verify original bundle and add source branch without overwriting any ref
+        run: |
+          set -eu
+          echo 'e5932798568136596afee7ac354631fd6180014feb7f6f1de45809b893787bc8  T03.bundle' | sha256sum -c -
+          git bundle verify T03.bundle
+          git fetch --no-tags ./T03.bundle refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = 54bb63dc78e573965ad0cc17898c1b2fbb3023e4
+          git log -3 --oneline FETCH_HEAD
+          git push origin FETCH_HEAD:refs/heads/T03
